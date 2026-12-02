@@ -12807,6 +12807,48 @@ const DATA = {
    ファイルがない・別の園のデータが入っている場合は、つくばのデータを残さず「準備中」の状態にする
    （園名・UQチェッカー・給食駐車場・規約の園もURLの園に合わせる） */
 var SHIFT_MISSING = false;
+/* ===== 次の月度のシフトを職員に見せ始める日（園ごと。2026-12-02） =====
+   ・コドモンのシフトは自動で取り込むが、作成途中の次の月度を見せたくない園がある
+   ・ここに書いた園は、次の月度（16日から）を「16日の○日前」から表示する。それまでは画面に出さない
+   ・ここに書いていない園は、今までどおり取り込んだらすぐ表示する
+   ・園の要望が変わったら、ここの数字を直す（園キー: 日数） */
+var SHIFT_PUBLISH_DAYS_BEFORE = {
+  koshigaya: 3    // しおどめ保育園越谷：13日から（2026-12-02 園の要望）
+};
+function _shiftPublishFilter(ov, key){
+  var days = SHIFT_PUBLISH_DAYS_BEFORE[key];
+  if(typeof days !== 'number' || !ov || !Array.isArray(ov.dates)) return ov;
+  var now = new Date(), pad = function(n){ return String(n).padStart(2,'0'); };
+  var todayStr = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+  function gStart(iso){ // その日が入る月度の始まり（16日）
+    var y=+iso.slice(0,4), m=+iso.slice(5,7);
+    if(+iso.slice(8,10) < 16){ m--; if(!m){ y--; m=12; } }
+    return y+'-'+pad(m)+'-16';
+  }
+  function openDay(start){ // 見せ始める日（16日の days 日前）
+    var d = new Date(+start.slice(0,4), +start.slice(5,7)-1, 16 - days);
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  }
+  function visible(iso){ var s=gStart(iso); return s <= todayStr || openDay(s) <= todayStr; }
+  var dates = ov.dates.filter(function(d){ return visible(d.iso); });
+  if(dates.length === ov.dates.length) return ov;
+  var keep = {}; dates.forEach(function(d){ keep[d.iso]=1; });
+  var staff = (ov.staff||[]).map(function(s){
+    var c = Object.assign({}, s); c.shifts = (s.shifts||[]).filter(function(x){ return keep[x.iso]; }); return c;
+  });
+  var out = Object.assign({}, ov, { dates: dates, staff: staff });
+  if(dates.length){
+    var ms = []; dates.forEach(function(d){ var s=gStart(d.iso); if(ms.indexOf(s)<0) ms.push(s); });
+    var first=dates[0].iso, last=dates[dates.length-1].iso;
+    out.period = Object.assign({}, ov.period||{}, {
+      label: ms.map(function(s,i){ return (i? '' : s.slice(0,4)+'年') + s.slice(5,7) + '月度'; }).join('・'),
+      start: (+first.slice(5,7))+'/'+(+first.slice(8,10)),
+      end: (+last.slice(5,7))+'/'+(+last.slice(8,10))
+    });
+    if(out.today && !keep[out.today]) out.today = last;
+  }
+  return out;
+}
 (function(){
   var raw = (new URLSearchParams(location.search).get('garden') || '').trim();
   if(!raw) return;                                   // ?garden 無し → 従来どおりつくば
@@ -12815,7 +12857,7 @@ var SHIFT_MISSING = false;
   var ov = window.SHIFT_OVERRIDE;
   var ok = g && ov && typeof ov==='object' && Array.isArray(ov.staff)
            && (ov.domeKey === g.key || String(ov.facility||'').replace(/（(デモ|サンプル)）/,'').trim() === g.name);
-  if(ok){ Object.assign(DATA, ov); return; }
+  if(ok){ Object.assign(DATA, _shiftPublishFilter(ov, g.key)); return; }
   SHIFT_MISSING = true;
   Object.assign(DATA, {
     facility: g ? g.name : raw,
