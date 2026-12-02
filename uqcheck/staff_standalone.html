@@ -165,6 +165,10 @@ html.law-y .ni.active{box-shadow:inset 0 3px 0 #43a047}
 /* cat tabs */
 .cat-tabs{display:flex;background:#e8e8e8;border-radius:10px;padding:3px;margin-bottom:12px}
 .cat-tab{flex:1;padding:9px 6px;text-align:center;font-size:15px;color:#000;cursor:pointer;border-radius:8px;font-weight:500}
+/* 忌引（2026-12-02）：タブが4つになるので、スマホ幅では2段にする */
+@media (max-width:480px){ .cat-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px} }
+.s-kibiki{background:#eceff1;color:#455a64}
+.kb-box{background:#f5f7f8;border:1px solid #e3e7ea;border-radius:8px;padding:10px 12px;font-size:14px;color:#000;margin-top:8px;line-height:1.6}
 .cat-tab.active{background:#fff;color:#000;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
 </style>
 <script src="../gardens.js"></script>
@@ -317,8 +321,24 @@ html.law-y .date-chip-x{color:#81c784}
       <div class="cat-tab active" id="catTabYukyu" onclick="setCat('有給',this)">📋 有給休暇</div>
       <div class="cat-tab" id="catTabSummer" onclick="setCat('夏期',this)">☀️ 夏季休暇</div>
       <div class="cat-tab" id="catTabHour" onclick="setCat('時間単位',this)">⏰ 時間休</div>
+      <div class="cat-tab" id="catTabKibiki" onclick="setCat('忌引',this)">🕊️ 忌引</div>
     </div>
     <div class="form-section">
+      <!-- 忌引（2026-12-02）：亡くなった方と亡くなった日。日数の上限は就業規則「特別休暇」のとおり -->
+      <div class="form-row" id="kibikiRow" style="display:none">
+        <div class="f-label">亡くなった方（続柄）</div>
+        <select class="f-input" id="kibikiRel" onchange="onKibikiChange()">
+          <option value="">選んでください</option>
+          <option value="p">父母・配偶者・子（7日・休日を含む）</option>
+          <option value="g">祖父母・配偶者の父母（2日）</option>
+          <option value="b">兄弟姉妹（3日）</option>
+          <option value="o">孫・伯父・伯母・配偶者の祖父母・兄弟（1日）</option>
+          <option value="x">その他（法人が必要と認めたとき）</option>
+        </select>
+        <div class="f-label" style="margin-top:12px">亡くなった日</div>
+        <input type="date" class="f-input" id="kibikiDeath" onchange="onKibikiChange()">
+        <div class="kb-box" id="kibikiInfo">続柄と亡くなった日を入れてから、休む日をカレンダーで選んでください。</div>
+      </div>
       <div class="form-row" id="dateRow">
         <div class="f-label">取得したい日をタップして選択（複数選択可）</div>
         <div style="font-size:14px;color:#000;margin:-2px 0 8px">※申請し忘れた過去の日も、前月1日までさかのぼって申請できます（‹ で前月へ）</div>
@@ -601,6 +621,8 @@ const DB = {
       } else if(req.category==='時間単位'){
         s.hourLeaveUsed = parseFloat(((Number(s.hourLeaveUsed)||0) + req.days).toFixed(3));
         s.used = parseFloat(((Number(s.used)||0) + req.days).toFixed(3));   // 時間休は年休の一部
+      } else if(req.category==='忌引'){
+        // 忌引は特別休暇（有給扱い）。有給・夏期・時間休の取得済みは動かさない（2026-12-02）
       } else {
         s.used = parseFloat((s.used + req.days).toFixed(1));
       }
@@ -770,7 +792,10 @@ function renderCal(){
   const _now = new Date();
   const todayStr = `${_now.getFullYear()}-${pad2(_now.getMonth()+1)}-${pad2(_now.getDate())}`;
   // 過去日の申請（2026-10-14 江戸川中央園の要望）：締め前に申請し忘れた分を出せるよう、前月1日まで遡って選べる
-  const _lim = new Date(_now.getFullYear(), _now.getMonth()-1, 1);
+  // 忌引（2026-12-02）は事後の申請も認めるため、3ヶ月前の1日までさかのぼれる（請求権は亡くなった日から3ヶ月）
+  const _lim = applyCategory==='忌引'
+    ? new Date(_now.getFullYear(), _now.getMonth()-3, 1)
+    : new Date(_now.getFullYear(), _now.getMonth()-1, 1);
   const pastLimitStr = `${_lim.getFullYear()}-${pad2(_lim.getMonth()+1)}-01`;
 
   let html = DOW_JP.map(d=>`<div class="cal-dow">${d}</div>`).join('');
@@ -804,7 +829,7 @@ function calPick(dateStr){
     } else {
       multiDates.push(dateStr);
       multiDates.sort();
-      dateTypes[dateStr] = applyCategory==='夏期' ? '全日（夏季）' : '全日';
+      dateTypes[dateStr] = applyCategory==='夏期' ? '全日（夏季）' : applyCategory==='忌引' ? KIBIKI_TYPE : '全日';
     }
   }
   renderCal();
@@ -1052,6 +1077,10 @@ function renderHome(){
     : (hrH < hRawH ? `<div style="background:#fff8e1;border-radius:8px;padding:7px 10px;font-size:14px;color:#b8860b;text-align:center">有休の残りが少ないため、時間休も${hrH}時間まで</div>` : '') + hpdNote;
   const ht = document.getElementById('catTabHour');
   if(ht) ht.style.display = part ? 'none' : '';
+  // 忌引（特別休暇）はパート職員は対象外（2026-12-02）
+  const kt = document.getElementById('catTabKibiki');
+  if(kt) kt.style.display = isPartLike(s) ? 'none' : '';
+  if(isPartLike(s) && applyCategory==='忌引'){ const yt=document.getElementById('catTabYukyu'); if(yt) setCat('有給', yt); }
 }
 
 function renderCalc(){
@@ -1097,8 +1126,8 @@ async function renderHistory(){
   const reqs = DB.getRequests().filter(r=>r.staffId===me.id);
   if(!reqs.length){ el.innerHTML='<div style="text-align:center;color:#000;font-size:15px;padding:40px 0">申請履歴はありません</div>'; return; }
   el.innerHTML = reqs.map(r=>{
-    const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':'s-ok'):r.status==='却下'?'s-sodan':'s-pend';
-    const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':'📋 有給';
+    const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':r.category==='忌引'?'s-kibiki':'s-ok'):r.status==='却下'?'s-sodan':'s-pend';
+    const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':r.category==='忌引'?'🕊️ 忌引':'📋 有給';
     return `<div class="hist-item"><div><div class="h-date">${r.date} ${r.type||''}</div><div class="h-sub">${cat} ／ ${r.createdAt}</div>${r.status==='却下'?`<div class="h-sub" style="color:#7b3fb5">💬 園長から相談があります${r.rejectedReason?'：'+r.rejectedReason:''}（園長と話して、必要なら別の日で申請し直してください）</div>`:''}</div><span class="sbadge ${cls}">${stLabel(r.status)}</span></div>`;
   }).join('');
 }
@@ -1152,6 +1181,7 @@ function setCat(cat,el){
   el.classList.add('active');
   const isHour = cat==='時間単位';
   document.getElementById('hourRow').style.display = isHour ? '' : 'none';
+  document.getElementById('kibikiRow').style.display = cat==='忌引' ? '' : 'none';
   if(isHour){ const sme = getLatestMe(); if(sme) refreshHourOptions(sme); }
   multiDates = [];
   dateTypes = {};
@@ -1161,6 +1191,8 @@ function setCat(cat,el){
     ? '※ 夏季休暇は有給休暇とは別枠です（就業規則第24条）'
     : cat==='時間単位'
     ? '※ 時間休は1時間単位で取得できます（年5日分まで・有休の残日数からも引かれます）'
+    : cat==='忌引'
+    ? '※ 忌引休暇は就業規則の特別休暇（有給）です。年次有給休暇の残日数は減りません。あとからの申請もできます（亡くなった日から3ヶ月以内）'
     : '※ 選択した日それぞれが1件の申請として登録されます（第29条：1週間前までに申請）';
   updateRemainPreview();
 }
@@ -1238,7 +1270,10 @@ function updateRemainPreview(){
     ? `${cnt}日分：${multiDates.map(d=>d.slice(5).replace('-','/')).join('、')}`
     : 'まだ日付が選択されていません';
 
-  if(applyCategory==='夏期'){
+  if(applyCategory==='忌引'){
+    el.textContent = cnt>0 ? `有給の残日数は減りません（忌引休暇・${cnt}日分）` : '';
+    renderKibikiInfo();
+  } else if(applyCategory==='夏期'){
     const r=DB.getSummerRemain(s);
     el.textContent = cnt>0 ? `現在 ${r}日 → 申請後 ${Math.max(0,r-cnt)}日（夏季休暇・${cnt}日分）` : '';
   } else if(applyCategory==='時間単位'){
@@ -1265,6 +1300,7 @@ function showToast(msg){
 let _submitting = false;
 function applyTypeOf(d){
   if(applyCategory==='夏期') return '全日（夏季）';
+  if(applyCategory==='忌引') return KIBIKI_TYPE;
   if(applyCategory==='時間単位') return applyHours+'時間';
   return dateTypes[d] || '全日';
 }
@@ -1279,7 +1315,7 @@ function findSameRequest(d){
 //  全日どうし・全日と半休・同じ半休はNG。午前半休＋午後半休、半休＋時間休（合わせて1日以内）はOK
 //  サーバー（GAS v3.7）でも同じチェックをしている
 function applyDaysOf(d){
-  if(applyCategory==='夏期') return 1;
+  if(applyCategory==='夏期' || applyCategory==='忌引') return 1;
   if(applyCategory==='時間単位'){ const s=getLatestMe(); return s ? hourDays(s, applyHours) : 0; }
   return (dateTypes[d]||'全日')==='全日' ? 1 : 0.5;
 }
@@ -1298,7 +1334,84 @@ function findDayConflict(d){
   }
   return null;
 }
-const _catName = c => c==='夏期' ? '夏季休暇' : c==='時間単位' ? '時間休' : '有給';
+const _catName = c => c==='夏期' ? '夏季休暇' : c==='時間単位' ? '時間休' : c==='忌引' ? '忌引休暇' : '有給';
+
+// ============================================================
+// 忌引休暇（2026-12-02追加・全園共通）
+//  就業規則「特別休暇」：父母・配偶者・子 7日（休日を含む）／祖父母・配偶者の父母 2日／兄弟姉妹 3日／
+//  孫・伯父・伯母・配偶者の祖父母・兄弟 1日／その他 法人が必要と認めた期間。有給扱い。パートは対象外
+//  ・亡くなった方ごと（続柄＋亡くなった日）に、申請中・受付済の日数を数えて上限を確認する
+//  ・「休日を含む」7日は、1日目から数えて連続7日の中で取る
+//  ・亡くなった日から3ヶ月を過ぎた日は申請できない。サーバー（GAS v3.8）でも同じチェックをしている
+// ============================================================
+const KIBIKI_TYPE = '全日（忌引）';
+const KIBIKI_RULES = {
+  p: { label:'父母・配偶者・子',                     max:7, span:true  },
+  g: { label:'祖父母・配偶者の父母',                 max:2, span:false },
+  b: { label:'兄弟姉妹',                             max:3, span:false },
+  o: { label:'孫・伯父・伯母・配偶者の祖父母・兄弟', max:1, span:false },
+  x: { label:'その他（法人が必要と認めたとき）',     max:0, span:false },
+};
+function isPartLike(s){ return !!s && String(s.type||'').indexOf('パート')>=0; }
+function kibikiTag(rel, death){ return '【忌引】' + KIBIKI_RULES[rel].label + '・死亡日' + death; }
+function _ymd(str){ const m=String(str||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; }
+function _isoOf(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+function kibikiInput(){
+  return { rel: document.getElementById('kibikiRel').value, death: document.getElementById('kibikiDeath').value };
+}
+// 同じ方の忌引で、すでに申請中・受付済の日
+function kibikiDoneDates(rel, death){
+  if(!me || !KIBIKI_RULES[rel] || !death) return [];
+  const tag = kibikiTag(rel, death);
+  return DB.getRequests().filter(r => String(r.staffId)===String(me.id) && r.category==='忌引' &&
+    String(r.memo||'').indexOf(tag)===0 && (r.status==='申請中' || r.status==='承認済')).map(r=>r.date);
+}
+// 選んだ日が就業規則に合っているか。合っていれば null、だめなら理由を返す
+function kibikiCheck(dates){
+  const k = kibikiInput();
+  if(!KIBIKI_RULES[k.rel]) return '亡くなった方（続柄）を選んでください';
+  const death = _ymd(k.death);
+  if(!death) return '亡くなった日を入れてください';
+  const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if(death > today) return '亡くなった日に、先の日付は入れられません';
+  const limit = new Date(death.getFullYear(), death.getMonth()+3, death.getDate());
+  for(const d of dates){
+    const x = _ymd(d);
+    if(x < death) return `${d.slice(5).replace('-','/')} は亡くなった日より前のため、忌引休暇として申請できません`;
+    if(x > limit) return `${d.slice(5).replace('-','/')} は亡くなった日から3ヶ月を過ぎているため申請できません（就業規則）`;
+  }
+  const rule = KIBIKI_RULES[k.rel];
+  if(!rule.max) return null;
+  const done = kibikiDoneDates(k.rel, k.death);
+  const all = [...new Set([...done, ...dates])].sort();
+  if(all.length > rule.max) return `${rule.label}の忌引休暇は${rule.max}日までです（すでに${done.length}日申請済み）`;
+  if(rule.span && all.length){
+    const diff = Math.round((_ymd(all[all.length-1]) - _ymd(all[0])) / 86400000);
+    if(diff >= rule.max){
+      const end = new Date(_ymd(all[0])); end.setDate(end.getDate()+rule.max-1);
+      return `${rule.label}の忌引休暇は、休日を含めて連続${rule.max}日の中で取ってください（${all[0].slice(5).replace('-','/')}〜${_isoOf(end).slice(5).replace('-','/')}）`;
+    }
+  }
+  return null;
+}
+function renderKibikiInfo(){
+  const box = document.getElementById('kibikiInfo'); if(!box) return;
+  const k = kibikiInput();
+  const rule = KIBIKI_RULES[k.rel];
+  if(!rule || !k.death){ box.innerHTML = '続柄と亡くなった日を入れてから、休む日をカレンダーで選んでください。'; return; }
+  const death = _ymd(k.death);
+  const limit = new Date(death.getFullYear(), death.getMonth()+3, death.getDate());
+  const done = kibikiDoneDates(k.rel, k.death);
+  let html = rule.max
+    ? `取れる日数：<b>${rule.max}日</b>${rule.span?'（休日を含む＝1日目から連続'+rule.max+'日の中で、出勤日を選んでください）':''}`
+    : '取れる日数：<b>法人が必要と認めた期間</b>（園長にご相談ください。メモ欄に理由を書いてください）';
+  if(rule.max) html += `<br>申請済み：${done.length}日 ／ 今回：${multiDates.length}日 ／ 残り：${Math.max(0, rule.max-done.length-multiDates.length)}日`;
+  html += `<br>申請できる期限：${_isoOf(limit).replace(/-/g,'/')} まで（亡くなった日から3ヶ月）`;
+  const ng = multiDates.length ? kibikiCheck(multiDates) : null;
+  if(ng) html += `<br><span style="color:#c62828;font-weight:600">⚠️ ${ng}</span>`;
+  box.innerHTML = html;
+}
+function onKibikiChange(){ renderKibikiInfo(); updateRemainPreview(); }
 
 async function submitApply(){
   if(!me) return;
@@ -1323,7 +1436,12 @@ async function submitApply(){
   const dates = [...multiDates];
 
   let totalDays;
-  if(applyCategory==='夏期'){
+  if(applyCategory==='忌引'){
+    if(isPartLike(s)){ showToast('パートの方は忌引休暇（特別休暇）の対象外です'); return; }
+    const ng = kibikiCheck(dates);
+    if(ng){ showToast(ng); return; }
+    if(kibikiInput().rel==='x' && !memo.trim()){ showToast('「その他」のときは、メモ欄に亡くなった方との関係などを書いてください'); return; }
+  } else if(applyCategory==='夏期'){
     const r = DB.getSummerRemain(s);
     if(r < dates.length){ showToast(`夏季休暇の残日数が不足しています（必要：${dates.length}日）`); return; }
   } else if(applyCategory==='時間単位'){
@@ -1342,7 +1460,11 @@ async function submitApply(){
   for(let i=0;i<dates.length;i++){
     btn.textContent = dates.length>1 ? `送信中... (${i+1}/${dates.length})` : '送信中...';
     let reqData;
-    if(applyCategory==='夏期'){
+    if(applyCategory==='忌引'){
+      const k = kibikiInput();
+      const kmemo = kibikiTag(k.rel, k.death) + (memo ? ' ／ ' + memo : '');
+      reqData = {staffId:me.id,name:s.name,date:dates[i],type:KIBIKI_TYPE,days:1,memo:kmemo,category:'忌引',garden:MY_GARDEN,kibikiRel:k.rel,kibikiDeath:k.death};
+    } else if(applyCategory==='夏期'){
       reqData = {staffId:me.id,name:s.name,date:dates[i],type:'全日（夏季）',days:1,memo,category:'夏期',garden:MY_GARDEN};
     } else if(applyCategory==='時間単位'){
       reqData = {staffId:me.id,name:s.name,date:dates[i],type:applyHours+'時間',days:hourDays(s, applyHours),memo,category:'時間単位',garden:MY_GARDEN};
@@ -1391,6 +1513,7 @@ async function submitApply(){
     }
   }
   document.getElementById('applyMemo').value='';
+  if(applyCategory==='忌引'){ document.getElementById('kibikiRel').value=''; document.getElementById('kibikiDeath').value=''; renderKibikiInfo(); }
   multiDates = [];
   dateTypes = {};
   renderCal();
@@ -1398,7 +1521,7 @@ async function submitApply(){
   updateRemainPreview();
   showToast(dupCount && !okCount
     ? 'すでに申請済みです（二重には登録していません）'
-    : `${okCount || dates.length}日分の申請を送信しました！園長の受付をお待ちください`);
+    : `${okCount || dates.length}日分の${applyCategory==='忌引'?'忌引休暇の':''}申請を送信しました！園長の受付をお待ちください`);
   showPage('history',document.querySelectorAll('.ni')[2]);
   syncProd();
 }

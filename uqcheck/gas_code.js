@@ -52,6 +52,18 @@
 //  ・時間休の承認時は「時間休取得済」と「取得済み（年休）」の両方に加算（時間休は年休の一部）
 //  ・同じ申請を二重に承認しても、日数が二重に引かれないようにした
 //  ・取得済みの丸めを小数1桁→3桁に変更（0.125日＝1時間が0.1にならないように）
+//
+// 2026-12-02 v3.8（忌引休暇の申請を追加）
+//  ・カテゴリ「忌引」を追加。種別は「全日（忌引）」、1件＝1日
+//  ・忌引は特別休暇（有給扱い）。年次有給休暇・夏期・時間休の取得済み日数は動かさない
+//  ・パート職員は対象外（申請を受け付けない）
+//  ・日数の上限は就業規則「特別休暇」のとおり（全園共通）
+//      父母・配偶者・子 … 7日（休日を含む＝亡くなった方ごとに、連続7日の中で取る）
+//      祖父母・配偶者の父母 … 2日／兄弟姉妹 … 3日／孫・伯父・伯母・配偶者の祖父母・兄弟 … 1日
+//      その他（法人が必要と認めたとき）… 上限なし（園長が判断）
+//  ・亡くなった日から3ヶ月を過ぎた日は申請できない（請求権は死亡日から3ヶ月）。事後の申請はOK
+//  ・続柄と亡くなった日は、申請ログのメモ欄の先頭に「【忌引】続柄・死亡日yyyy-mm-dd」の形で残す
+//    （申請ログの列は増やさない）
 // ============================================================
 
 const SS_ID = '197yLc-CxuIAomrtAoTPXY1cROu8hWfsxjCbmi7YGIno';
@@ -60,6 +72,61 @@ const SS = SpreadsheetApp.openById(SS_ID);
 const SHEET_STAFF    = '職員マスタ';
 const SHEET_REQUESTS = '申請ログ';
 const SHEET_EDITLOG  = '変更履歴';
+
+// ============================================================
+// 忌引（v3.8）：就業規則「特別休暇」の日数（全園共通）
+//  max … 上限日数（0＝上限なし）
+//  span … true なら「休日を含む」＝ 1件目から数えて連続 max 日の中で取る
+// ============================================================
+const KIBIKI_RULES = {
+  p: { label: '父母・配偶者・子',                     max: 7, span: true  },
+  g: { label: '祖父母・配偶者の父母',                 max: 2, span: false },
+  b: { label: '兄弟姉妹',                             max: 3, span: false },
+  o: { label: '孫・伯父・伯母・配偶者の祖父母・兄弟', max: 1, span: false },
+  x: { label: 'その他（法人が必要と認めたとき）',     max: 0, span: false },
+};
+const KIBIKI_TYPE = '全日（忌引）';
+function catName_(c) {
+  return c === '夏期' ? '夏季休暇' : c === '時間単位' ? '時間休' : c === '忌引' ? '忌引休暇' : '有給';
+}
+function kibikiTag_(rel, death) { return '【忌引】' + KIBIKI_RULES[rel].label + '・死亡日' + death; }
+function isPartType_(t) { return String(t || '').indexOf('パート') >= 0; }
+function ymd_(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+// 忌引の申請チェック。問題なければ null、だめなら理由の文を返す
+function checkKibiki_(rows, data, staff) {
+  if (staff && isPartType_(staff.type)) return 'パートの方は忌引休暇（特別休暇）の対象外です';
+  const rel = String(data.kibikiRel || '');
+  if (!KIBIKI_RULES[rel]) return '亡くなった方（続柄）を選んでください';
+  const death = ymd_(data.kibikiDeath), day = ymd_(data.date);
+  if (!death) return '亡くなった日を入れてください';
+  if (!day) return '取得日の形が正しくありません';
+  if (day < death) return '亡くなった日より前の日は、忌引休暇として申請できません';
+  const limit = new Date(death.getFullYear(), death.getMonth() + 3, death.getDate());
+  if (day > limit) return '忌引休暇は亡くなった日から3ヶ月以内の日に限られます（就業規則）';
+  const rule = KIBIKI_RULES[rel];
+  if (!rule.max) return null;
+  // 同じ方（同じ続柄・同じ死亡日）の忌引で、申請中・受付済のもの
+  const tag = kibikiTag_(rel, Utilities.formatDate(death, 'Asia/Tokyo', 'yyyy-MM-dd'));
+  const dates = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (r[0] === '' || String(r[1]) !== String(data.staffId)) continue;
+    if (String(r[7]) !== '忌引' || String(r[8] || '').indexOf(tag) !== 0) continue;
+    if (r[9] !== '申請中' && r[9] !== '承認済') continue;
+    dates.push(formatDate(r[4]));
+  }
+  dates.push(Utilities.formatDate(day, 'Asia/Tokyo', 'yyyy-MM-dd'));
+  if (dates.length > rule.max) return rule.label + 'の忌引休暇は' + rule.max + '日までです（すでに' + (dates.length - 1) + '日申請済み）';
+  if (rule.span) {
+    dates.sort();
+    const diff = Math.round((ymd_(dates[dates.length - 1]) - ymd_(dates[0])) / 86400000);
+    if (diff >= rule.max) return rule.label + 'の忌引休暇は、休日を含めて連続' + rule.max + '日の中で取ってください（就業規則）';
+  }
+  return null;
+}
 
 // ============================================================
 // レスポンス（JSONP対応でCORS回避）
@@ -398,7 +465,7 @@ function updateRequestDate(reqId, garden, editor, date) {
 // ------------------------------------------------------------
 function updateRequestType(reqId, garden, editor, category, type, days) {
   const cat = String(category || '');
-  if (['有給', '夏期', '時間単位'].indexOf(cat) < 0) return { ok: false, error: '種別が正しくありません' };
+  if (['有給', '夏期', '時間単位', '忌引'].indexOf(cat) < 0) return { ok: false, error: '種別が正しくありません' };
   const newType = String(type || '').trim();
   if (!newType) return { ok: false, error: '種別が正しくありません' };
   const newDays = parseFloat(Number(days).toFixed(3));
@@ -434,7 +501,7 @@ function updateRequestType(reqId, garden, editor, category, type, days) {
         updateStaffUsed(rows[i][1], newDays, cat);
       }
       sheet.getRange(i + 1, 6, 1, 3).setValues([[newType, newDays, cat]]);   // F列 種別・G列 消化数・H列 カテゴリ
-      const name = (c) => c === '夏期' ? '夏季休暇' : c === '時間単位' ? '時間休' : '有給';
+      const name = catName_;
       writeEditLog([[new Date(), garden, rows[i][1], rows[i][2],
                      '申請の種別（' + reqId + '）',
                      name(oldCat) + '・' + oldType + '・' + oldDays + '日',
@@ -477,8 +544,7 @@ function findDayConflict_(rows, staffId, date, type, days, skipIndex, onlyApprov
   return null;
 }
 function dayConflictMessage_(r) {
-  const cat = String(r[7] || '有給');
-  const name = cat === '夏期' ? '夏季休暇' : cat === '時間単位' ? '時間休' : '有給';
+  const name = catName_(String(r[7] || '有給'));
   const st = String(r[9]) === '承認済' ? '受付済' : '申請中';
   return formatDate(r[4]) + ' はすでに ' + name + '（' + r[5] + '・' + st + '）があります。同じ日に重ねて休みは取れません。';
 }
@@ -536,6 +602,7 @@ function addRequest(data) {
     const sheet = SS.getSheetByName(SHEET_REQUESTS);
     const rows = sheet.getDataRange().getValues();
     const category = data.category || '有給';
+    if (category === '忌引') { data.type = KIBIKI_TYPE; data.days = 1; }   // v3.8：忌引は必ず全日・1日
 
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
@@ -555,6 +622,16 @@ function addRequest(data) {
     const hit = findDayConflict_(rows, data.staffId, String(data.date), data.type, data.days, '', false);
     if (hit) return { conflict: true, error: dayConflictMessage_(hit) };
 
+    // v3.8：忌引は種別・日数をサーバー側で決め直し、就業規則の上限などを確認する
+    let memo = String(data.memo || '');
+    if (category === '忌引') {
+      const ng = checkKibiki_(rows, data, getStaffById(data.staffId));
+      if (ng) return { conflict: true, error: ng };
+      const death = Utilities.formatDate(ymd_(data.kibikiDeath), 'Asia/Tokyo', 'yyyy-MM-dd');
+      const tag = kibikiTag_(String(data.kibikiRel), death);
+      memo = memo.indexOf(tag) === 0 ? memo : (tag + (memo ? ' ／ ' + memo : ''));
+    }
+
     const now = new Date();
     const base = 'REQ' + Utilities.formatDate(now, 'Asia/Tokyo', 'yyyyMMddHHmmss');
     const ids = {};
@@ -566,10 +643,10 @@ function addRequest(data) {
     const staff = getStaffById(data.staffId);
     const garden = staff ? staff.garden : (data.garden || '');
     sheet.appendRow([id,data.staffId,data.name,garden,data.date,data.type,data.days,
-      category,data.memo||'','申請中','','','',ts]);
+      category,memo,'申請中','','','',ts]);
     SpreadsheetApp.flush();   // 次の登録が来る前に確実に書き込む
     return {id,staffId:data.staffId,name:data.name,garden,date:data.date,type:data.type,
-      days:data.days,category:category,memo:data.memo||'',
+      days:data.days,category:category,memo:memo,
       status:'申請中',approver:'',approvedAt:'',rejectedReason:'',createdAt:ts};
   } finally {
     lock.releaseLock();
@@ -609,6 +686,7 @@ function updateRequestStatus(reqId, status, approver, reason) {
 }
 
 function updateStaffUsed(staffId, days, category) {
+  if (category === '忌引') return;   // v3.8：忌引は特別休暇。職員マスタの取得済み日数は動かさない
   const sheet = SS.getSheetByName(SHEET_STAFF);
   const rows = sheet.getDataRange().getValues();
   const add = (v) => parseFloat(((Number(v)||0) + days).toFixed(3));
@@ -636,9 +714,9 @@ function sendMailToEncho(req) {
   try {
     const staff = getStaffById(req.staffId);
     if (!staff || !isMail(staff.enchoEmail)) return;
-    const cat = req.category==='夏期'?'夏季休暇':req.category==='時間単位'?'時間単位有給':'年次有給休暇';
+    const cat = req.category==='夏期'?'夏季休暇':req.category==='時間単位'?'時間単位有給':req.category==='忌引'?'忌引休暇（特別休暇）':'年次有給休暇';
     GmailApp.sendEmail(staff.enchoEmail,
-      `【UQ checker】有給申請 - ${req.name} (${req.date})`,
+      `【UQ checker】${req.category==='忌引'?'忌引休暇':'有給'}申請 - ${req.name} (${req.date})`,
       `${staff.garden} 園長 様\n\n${req.name}さんから${cat}の申請が届きました。\n\n` +
       `■ 取得希望日：${req.date}\n■ 種別：${req.type}（${req.days}日/時間）\n` +
       `■ メモ：${req.memo||'なし'}\n■ 申請日時：${req.createdAt}\n\n` +
@@ -650,11 +728,12 @@ function sendMailToStaff(req, result) {
   try {
     const staff = getStaffById(req.staffId);
     if (!staff || !isMail(staff.email)) return;
+    const kind = req.category === '忌引' ? '忌引休暇' : '有給';
     GmailApp.sendEmail(staff.email,
       result==='相談' ? `【UQ checker】園長から相談があります - ${req.date}` : `【UQ checker】申請受付のお知らせ - ${req.date}`,
       (result==='相談'
-        ? `${req.name} さん\n\n${req.date}の有給申請について、園長から相談があります。\n園長と話して、必要なら別の日で申請し直してください。\n\n`
-        : `${req.name} さん\n\n${req.date}の有給申請を受け付けました。\n\n`) +
+        ? `${req.name} さん\n\n${req.date}の${kind}申請について、園長から相談があります。\n園長と話して、必要なら別の日で申請し直してください。\n\n`
+        : `${req.name} さん\n\n${req.date}の${kind}申請を受け付けました。\n\n`) +
       `■ 取得希望日：${req.date}\n■ 種別：${req.type}\n■ 受付者：${req.approver}\n` +
       (req.rejectedReason?`■ 相談内容：${req.rejectedReason}\n`:'') +
       `\n──\nUQ checker`);

@@ -222,6 +222,8 @@ const DB = {
         // 時間休（単位：日）は年休の取得済みには足さない
         s.hourLeaveUsed = parseFloat(((Number(s.hourLeaveUsed)||0) + req.days).toFixed(3));
         s.used = parseFloat(((Number(s.used)||0) + req.days).toFixed(3));   // 時間休は年休の一部
+      } else if(req.category==='忌引'){
+        // 忌引は特別休暇（有給扱い）。有給・夏期・時間休の取得済みは動かさない（2026-12-02）
       } else {
         s.used = parseFloat((s.used + req.days).toFixed(1));
       }
