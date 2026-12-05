@@ -116,6 +116,12 @@ var MANUALS = {
       { title:"給与規程（正規職員）",   file:"seiki-kyuyo-kitei.pdf" },
       { title:"就業規則（パート職員）", file:"part-shugyo-kisoku.pdf" },
       { title:"育児介護休業規程",       file:"ikuji-kaigo-kyugyo-kitei.pdf" }
+    ]},
+    /* こども性暴力防止法（2026-12-01制定、春日部園版） */
+    { label:"こども性暴力防止法", docs:[
+      { title:"性暴力の疑いを把握した場合の報告ルール", file:"seiboryoku-hokoku-rule.pdf" },
+      { title:"性暴力の疑いを把握した場合の対応ルール", file:"seiboryoku-taio-rule.pdf" },
+      { title:"対応フロー（別紙）",                     file:"seiboryoku-taio-flow.pdf" }
     ]}
   ],
   shokibo_ninka: [
