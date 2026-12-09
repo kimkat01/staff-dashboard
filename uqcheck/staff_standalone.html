@@ -1562,6 +1562,19 @@ async function submitApply(){
   bar.innerHTML = '<span class="hv-tag">本部閲覧中</span><span class="hv-note">見るだけです。職員を選ぶと、その人の有給を確認できます。申請は送られません。</span>';
   document.body.insertBefore(bar, document.body.firstChild);
 
+  // 2026-12-09：本部閲覧中にパソコンの広い画面（新しいタブ）で開いたときは、スマホの幅で真ん中に表示する
+  //   （全画面だと Windows で下のメニューが見えなくなることがあるため）。スマホ枠（iframe）の中ではそのまま
+  var inFrame = false; try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
+  if(!inFrame){
+    var st = document.createElement('style');
+    st.textContent = '@media (min-width:600px){'
+      + 'html{background:#3a3f4b}'
+      + 'body{max-width:430px;margin:0 auto;box-shadow:0 0 30px rgba(0,0,0,.35)}'
+      + '.bnav{left:50%;right:auto;width:430px;transform:translateX(-50%)}'
+      + '}';
+    document.head.appendChild(st);
+  }
+
   // 申請ボタン：送らない
   window.submitApply = function(){ showToast('本部閲覧中のため、申請は送られません'); };
   var btn = document.getElementById('subBtn');
