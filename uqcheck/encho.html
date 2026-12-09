@@ -285,6 +285,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
     <!-- 取得の記録（2026-12-09 v3.9）：入職からの取得の記録／職員が入力した過去の取得の確認 -->
     <div id="page-rec" class="page">
       <div class="page-title">取得の記録（入職から）</div>
+      <div id="recKodomonNote" style="display:none;margin-bottom:12px"></div>
       <div style="font-size:14px;margin:-8px 0 12px;line-height:1.6">職員が入力した「記録にない過去の取得」は、ここで受付すると残日数に反映されます。
         基準日以降の日は「取得済み」に、基準日の1年前〜前日は「繰越」から引きます。それより前は記録だけ（失効済みのため）。</div>
       <div style="font-weight:700;margin:4px 0 6px">⏳ 確認待ち（職員の入力）</div>
@@ -1061,13 +1062,32 @@ async function execAction(){
 //   有休チェッカーで受付済になった申請（有給・時間休）を、職員ごとに日付順で見せる
 // ・職員が入力した記録（確認待ち）は、ここで受付（残日数に反映）か差し戻しをする
 // ============================================================
+// ============================================================
+// コドモンから過去の有休の記録を取り込んだ園（2026-12-09）
+// ・ここに無い園は「取得の記録（入職から）」に、まだ取り込んでいない旨の注意を出す
+// ・取り込みが終わったら園名（正式名）をここに足す。職員画面（staff_standalone.html）にも同じ一覧がある
+// ・取得履歴にコドモンの記録が1件でもあれば、一覧に無くても取り込み済みとみなす
+// ============================================================
+const KODOMON_IMPORTED = [
+  // 例：'しおどめ保育園つくば',
+];
+const KODOMON_NOTE_STYLE = 'background:#fff3cd;border:1.5px solid #f0c050;color:#000;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;text-align:left;margin-top:10px';
 let recAll = null;
 function recEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function loadRecAll(){
   let r = null;
   try{ r = await DEMO_API.request({action:'getLeaveHistory', staffId:'', garden: MY_GARDEN}); }catch(e){ r = null; }
   recAll = (r && r.ok) ? (r.data||[]) : null;
-  renderRecPend(); renderRecStaffSel(); renderRecList();
+  renderRecPend(); renderRecStaffSel(); renderRecList(); renderRecKodomonNote();
+}
+// コドモンの過去の記録をまだ取り込んでいない園は注意を出す（2026-12-09）
+function renderRecKodomonNote(){
+  const el = document.getElementById('recKodomonNote'); if(!el) return;
+  const imported = KODOMON_IMPORTED.includes(MY_GARDEN) || (recAll||[]).some(x=>x.source==='コドモン');
+  if(recAll===null || imported){ el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.innerHTML = `<div style="${KODOMON_NOTE_STYLE};margin-top:0;font-size:15px">⚠️ <b>この園は、コドモンからの過去の有休の記録をまだ取り込んでいません。</b><br>
+    下の「確定分」や職員画面の「入職からの有休の取得」は、有休チェッカーで受付済になった分と、職員が入力して受付した分だけの合計です。入職からの全部の取得ではありません。</div>`;
 }
 function renderRecPend(){
   const body = document.getElementById('recPendBody'), cnt = document.getElementById('recCnt');

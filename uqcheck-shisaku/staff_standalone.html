@@ -1288,6 +1288,16 @@ async function renderHistory(){
 // ・記録にない過去の取得は、本人がここから入力できる（状態は「確認待ち」）。
 //   園長が受付すると「確定」になり、残日数に反映される。確認待ち・差し戻しは本人が取り消せる
 // ============================================================
+// ============================================================
+// コドモンから過去の有休の記録を取り込んだ園（2026-12-09）
+// ・ここに無い園は「取得の記録（入職から）」に、まだ取り込んでいない旨の注意を出す
+// ・取り込みが終わったら園名（正式名）をここに足す。園長画面（encho.html）にも同じ一覧がある
+// ・取得履歴にコドモンの記録が1件でもあれば、一覧に無くても取り込み済みとみなす
+// ============================================================
+const KODOMON_IMPORTED = [
+  // 例：'しおどめ保育園つくば',
+];
+const KODOMON_NOTE_STYLE = 'background:#fff3cd;border:1.5px solid #f0c050;color:#000;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;text-align:left;margin-top:10px';
 let histMode = 'req';
 let recKind = '1日';
 let recCache = null;
@@ -1374,6 +1384,12 @@ function renderRecords(){
     sumEl.innerHTML = `入職からの有休の取得<br><b>${Math.round(nDay*10)/10}日</b>＋時間休 <b>${fmtH(nHour)}</b>`
       + `<span style="font-size:13px">（合計 約${Math.round((nDay + nHour/daily)*100)/100}日）</span>`
       + (pend ? `<br><span class="sbadge s-pend">園長の確認待ち ${pend}件</span>` : '');
+  }
+  // コドモンの過去の記録をまだ取り込んでいない園は、入職からの全部ではないことを知らせる（2026-12-09）
+  const imported = KODOMON_IMPORTED.includes(MY_GARDEN) || (recCache||[]).some(x=>x.source==='コドモン');
+  if(recCache!==null && !imported){
+    sumEl.innerHTML += `<div style="${KODOMON_NOTE_STYLE}">⚠️ <b style="font-size:15px">この園は、コドモンからの過去の記録の取り込みがまだです。</b><br>
+      ここに出ているのは、有休チェッカーで受付済になった分と、自分で入力して確定した分だけです。入職からの全部の取得ではありません。</div>`;
   }
   if(!items.length){ listEl.innerHTML = '<div style="text-align:center;color:#000;font-size:15px;padding:30px 0">記録はまだありません</div>'; return; }
   let html = '', curY = '';
