@@ -237,7 +237,16 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
           <option value="承認済">受付済</option>
           <option value="却下">相談</option>
         </select>
+        <!-- 取得日の期間で絞り込む（2026-12-09） -->
+        <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span style="font-size:15px">取得日</span>
+          <input type="date" class="filter-sel" id="histFrom" onchange="renderAll()" title="この日から">
+          <span>〜</span>
+          <input type="date" class="filter-sel" id="histTo" onchange="renderAll()" title="この日まで">
+          <button class="abtn" style="background:#eee;color:#000" onclick="clearHistRange()">期間をクリア</button>
+        </span>
       </div>
+      <div id="histRangeSum" style="font-size:15px;margin:-4px 0 8px"></div>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>氏名</th><th>取得日</th><th>種別</th><th>申請日時</th><th>受付者</th><th>ステータス</th><th>編集</th></tr></thead>
@@ -628,14 +637,31 @@ function renderPending(){
   }).join('');
 }
 
+// 取得日の期間（2026-12-09）：「〇月〇日〜〇月〇日」で絞り込む。片方だけでもよい
+function _histYmd(v){ const m=String(v||'').match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/); return m?`${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`:''; }
+function clearHistRange(){ document.getElementById('histFrom').value=''; document.getElementById('histTo').value=''; renderAll(); }
 function renderAll(){
   const q=(document.getElementById('histSearch').value||'').toLowerCase();
   const st=document.getElementById('histStatus').value;
+  let from=document.getElementById('histFrom').value, to=document.getElementById('histTo').value;
+  if(from && to && from>to){ const t=from; from=to; to=t; }   // 逆に入れても大丈夫なように
   const reqs=DB.getRequests().filter(r=>{
     if(q && !r.name.includes(q)) return false;
     if(st && r.status!==st) return false;
+    const d=_histYmd(r.date);
+    if(from && d<from) return false;
+    if(to && d>to) return false;
     return true;
   });
+  // 期間を指定したときは、件数と受付済の合計日数を出す（取得日の古い順に並べる）
+  const sumEl=document.getElementById('histRangeSum');
+  if(from || to){
+    reqs.sort((a,b)=>_histYmd(a.date)<_histYmd(b.date)?-1:_histYmd(a.date)>_histYmd(b.date)?1:0);
+    const ok=reqs.filter(r=>r.status==='承認済');
+    const sumD=Math.round(ok.reduce((a,r)=>a+(Number(r.days)||0),0)*1000)/1000;
+    const f=d=>{ if(!d) return ''; const p=d.split('-'); return (Number(p[0])!==new Date().getFullYear()?p[0]+'年':'')+`${Number(p[1])}月${Number(p[2])}日`; };
+    sumEl.innerHTML=`📅 ${from?f(from):'はじめ'}〜${to?f(to):'今日以降'}：<b>${reqs.length}件</b>（うち受付済 ${ok.length}件・合計 ${sumD}日）`;
+  } else sumEl.innerHTML='';
   const tbody=document.getElementById('allBody');
   if(!reqs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty">該当する申請がありません</td></tr>`; return; }
   tbody.innerHTML=reqs.map(r=>{
