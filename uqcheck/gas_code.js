@@ -3,6 +3,12 @@
 // スプレッドシート：「UQchecker」（cryk0289@gmail.com）
 // スプレッドシートID: 197yLc-CxuIAomrtAoTPXY1cROu8hWfsxjCbmi7YGIno
 //
+// 2026-12-09 v3.8（職員の申請カレンダーに「誰が休む予定か」を出す）
+//  ・getGardenCalendar を追加。指定した園・期間の「申請中」「受付済」の休みを返す
+//  ・返すのは 日付・職員ID・氏名・全日／午前／午後／時間・状態 だけ。
+//    休みの種類（有給・夏期・忌引）やメモ・相談理由は返さない（同僚に見せる必要がないため）
+//  ・「相談」になった申請は出さない
+//
 // 2026-11-16 v3.7（同じ日に有給と夏期休暇などが重なって取れてしまう不具合の対策）
 //  ・同じ職員・同じ日に、合わせて1日を超える休みは登録・受付できないようにした
 //    例：有給（全日）と夏期（全日）、全日と半休、午前半休を2回 … はNG
@@ -201,6 +207,11 @@ function doGet(e) {
       const result = updateRequestType(e.parameter.reqId, e.parameter.garden, e.parameter.editor,
                                        e.parameter.category, e.parameter.type, e.parameter.days);
       return response(result, callback);
+    }
+
+    // 職員の申請カレンダー用：同じ園の誰がいつ休む予定か（v3.8）
+    if (action === 'getGardenCalendar') {
+      return response({ ok: true, data: getGardenCalendar_(e.parameter.garden, e.parameter.from, e.parameter.to) }, callback);
     }
 
     return response({ ok: false, error: 'Unknown action' }, callback);
@@ -738,4 +749,38 @@ function sendMailToStaff(req, result) {
       (req.rejectedReason?`■ 相談内容：${req.rejectedReason}\n`:'') +
       `\n──\nUQ checker`);
   } catch(e) { Logger.log('メール送信エラー: '+e.message); }
+}
+
+// ------------------------------------------------------------
+// 職員の申請カレンダー用（v3.8）
+//  garden … 園名（必須。空なら何も返さない）
+//  from, to … 'yyyy-MM-dd'（その日を含む）。省略時は制限なし
+// ------------------------------------------------------------
+function getGardenCalendar_(garden, from, to) {
+  garden = String(garden || '');
+  if (!garden) return [];
+  const sheet = SS.getSheetByName(SHEET_REQUESTS);
+  if (!sheet) return [];
+  const rows = sheet.getDataRange().getValues();
+  const norm = v => {
+    if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Tokyo', 'yyyy-MM-dd');
+    const m = String(v || '').match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : '';
+  };
+  from = String(from || ''); to = String(to || '');
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (r[0] === '' || String(r[3]) !== garden) continue;
+    const st = String(r[9] || '');
+    if (st !== '申請中' && st !== '承認済') continue;
+    const d = norm(r[4]);
+    if (!d || (from && d < from) || (to && d > to)) continue;
+    const t = String(r[5] || '');
+    const part = String(r[7]) === '時間単位' ? t
+               : t.indexOf('午前') >= 0 ? '午前'
+               : t.indexOf('午後') >= 0 ? '午後' : '1日';
+    out.push({ date: d, staffId: String(r[1]), name: String(r[2]), part: part, status: st === '承認済' ? '受付済' : '申請中' });
+  }
+  return out;
 }
