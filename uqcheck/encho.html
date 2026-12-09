@@ -99,6 +99,26 @@ tbody td{padding:11px 12px;font-size:15px;vertical-align:middle}
 .se-sec{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--blue);border-bottom:1px solid var(--bd);padding:6px 0 4px;margin-top:4px}
 .se-preview{margin-top:14px;background:var(--bg);border-radius:var(--rs);padding:10px 12px;font-size:15px}
 @media (max-width:520px){.se-grid{grid-template-columns:1fr}}
+/* 休み予定カレンダー（2026-12-09） */
+.kc-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.kc-nav{border:1px solid var(--bd);background:var(--w);border-radius:6px;padding:5px 12px;font-size:15px;cursor:pointer;font-family:inherit}
+.kc-nav:hover{background:var(--bl)}
+.kc-label{font-size:18px;font-weight:700;min-width:120px;text-align:center}
+.kc-legend{font-size:14px;display:flex;gap:12px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.kc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kc-dow{font-size:14px;font-weight:700;text-align:center;padding:4px 0}
+.kc-day{background:var(--w);border:1px solid var(--bd);border-radius:8px;min-height:96px;padding:5px 6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.kc-day.other{background:transparent;border:none}
+.kc-day.today{border:2px solid var(--blue)}
+.kc-day.many{background:#fff4f4;border-color:var(--rb)}
+.kc-dnum{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700}
+.kc-dnum .sun{color:#e05a5a}.kc-dnum .sat{color:#4a7fd6}
+.kc-cnt{font-size:12px;font-weight:700;padding:1px 6px;border-radius:100px;background:var(--bl);color:var(--bld)}
+.kc-day.many .kc-cnt{background:var(--rl);color:var(--red)}
+.kc-chip{font-size:13px;line-height:1.3;padding:2px 6px;border-radius:5px;background:var(--bl);color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc-chip.pend{background:var(--wl);border:1px dashed var(--wb);cursor:pointer}
+.kc-chip.pend:hover{background:#ffefc2}
+.kc-note{font-size:14px;margin-top:10px}
 .dt-wrap{display:flex;gap:6px;align-items:center}
 .dt-wrap .modal-input{flex:1}
 .dt-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:36px;flex-shrink:0;border:1px solid var(--bd);background:var(--w);border-radius:var(--rs);cursor:pointer;font-size:18px;line-height:1;overflow:hidden}
@@ -161,6 +181,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
   <div class="sidebar">
     <div class="sidebar-label">メニュー</div>
     <div class="sidebar-item active" onclick="showPage('pending',this)"><span class="icon">⏳</span>受付待ち<span class="pending-cnt" id="sidebarCnt">0</span></div>
+    <div class="sidebar-item" onclick="showPage('cal',this)"><span class="icon">📅</span>休み予定カレンダー</div>
     <div class="sidebar-item" onclick="showPage('all',this)"><span class="icon">📋</span>全申請履歴</div>
     <div class="sidebar-item" onclick="showPage('staff',this)"><span class="icon">👥</span>職員の残日数</div>
     <div class="sidebar-item" onclick="showPage('shime',this)"><span class="icon">📤</span>月次締め出力</div>
@@ -180,6 +201,28 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
           <tbody id="pendingBody"></tbody>
         </table>
       </div>
+    </div>
+    <!-- 休み予定カレンダー（2026-12-09）：誰がいつ休む予定かを月のカレンダーで見る -->
+    <div id="page-cal" class="page">
+      <div class="page-title">休み予定カレンダー</div>
+      <div class="kc-bar">
+        <button class="kc-nav" onclick="kcMove(-1)">‹ 前の月</button>
+        <span class="kc-label" id="kcLabel"></span>
+        <button class="kc-nav" onclick="kcMove(1)">次の月 ›</button>
+        <button class="kc-nav" onclick="kcToday()">今月</button>
+        <label style="font-size:14px">注意する人数
+          <select class="filter-sel" id="kcMany" onchange="kcSaveMany()">
+            <option value="2">2人以上</option><option value="3">3人以上</option><option value="4">4人以上</option><option value="5">5人以上</option><option value="99">表示しない</option>
+          </select>
+        </label>
+        <div class="kc-legend">
+          <span><span class="kc-chip" style="display:inline-block">受付済</span></span>
+          <span><span class="kc-chip pend" style="display:inline-block;cursor:default">申請中</span></span>
+        </div>
+      </div>
+      <div class="kc-grid" id="kcGrid"></div>
+      <div class="kc-note">※ 「申請中」「受付済」の休みを表示しています（「相談」になった申請は出しません）。申請中の名前を押すと受付の確認画面が開きます。<br>
+      ※ 職員の申請画面のカレンダーにも、同じ園で休む予定の人の名前と人数が出ます（休みの種類・メモは職員には見せていません）。</div>
     </div>
     <!-- 全履歴 -->
     <div id="page-all" class="page">
@@ -488,7 +531,68 @@ function showPage(name,el){
   if(name==='staff') renderStaff();
   if(name==='pending') renderPending();
   if(name==='shime') renderShime();
+  if(name==='cal') renderKCal();
   if(name==='rec') loadRecAll();
+}
+
+// ============================================================
+// 休み予定カレンダー（2026-12-09）
+// ・この園の「申請中」「受付済」の休みを、月のカレンダーに名前で並べる
+// ・同じ日に休む人が多い日（人数は選べる。この端末に保存）は赤っぽく表示する
+// ・申請中の名前を押すと、受付の確認画面（openAction）が開く
+// ============================================================
+const kcState = (()=>{ const n=new Date(); return {y:n.getFullYear(), m:n.getMonth()}; })();
+function kcEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function kcMove(d){ kcState.m+=d; if(kcState.m<0){kcState.m=11;kcState.y--;} if(kcState.m>11){kcState.m=0;kcState.y++;} renderKCal(); }
+function kcToday(){ const n=new Date(); kcState.y=n.getFullYear(); kcState.m=n.getMonth(); renderKCal(); }
+function kcSaveMany(){ lsSet('uq_kc_many', document.getElementById('kcMany').value); renderKCal(); }
+function kcPartLabel(r){
+  const icon = r.category==='夏期'?'☀️':r.category==='時間単位'?'⏰':r.category==='忌引'?'🕊️':'';
+  const t = String(r.type||'');
+  const part = r.category==='時間単位' ? t : t.indexOf('午前')>=0 ? '午前' : t.indexOf('午後')>=0 ? '午後' : '';
+  return (icon?icon+' ':'') + (part?'（'+part+'）':'');
+}
+function renderKCal(){
+  const grid = document.getElementById('kcGrid');
+  if(!grid) return;
+  const sel = document.getElementById('kcMany');
+  const saved = lsGet('uq_kc_many');
+  if(saved && sel.value!==saved && [...sel.options].some(o=>o.value===saved)) sel.value = saved;
+  if(!saved && sel.value==='2') sel.value = '3';
+  const many = Number(sel.value)||3;
+  const y=kcState.y, m=kcState.m;
+  document.getElementById('kcLabel').textContent = `${y}年${m+1}月`;
+  const ym = `${y}-${String(m+1).padStart(2,'0')}`;
+  const staffIds = new Set(DB.getStaff().map(s=>String(s.id)));
+  const byDay = {};
+  DB.getRequests().forEach(r=>{
+    if(r.status!=='申請中' && r.status!=='承認済') return;
+    if(staffIds.size && !staffIds.has(String(r.staffId))) return;
+    const d = parseInDate(String(r.date||'').slice(0,10));
+    if(!d || d.slice(0,7)!==ym) return;
+    (byDay[d] = byDay[d] || []).push(r);
+  });
+  const n=new Date(), today=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+  const DOW=['日','月','火','水','木','金','土'];
+  let html = DOW.map((d,i)=>`<div class="kc-dow" style="${i===0?'color:#e05a5a':i===6?'color:#4a7fd6':''}">${d}</div>`).join('');
+  const first = new Date(y,m,1).getDay(), last = new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++) html += '<div class="kc-day other"></div>';
+  for(let d=1; d<=last; d++){
+    const ds = `${ym}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(y,m,d).getDay();
+    const list = (byDay[ds]||[]).sort((a,b)=> (a.status===b.status?0:a.status==='申請中'?1:-1) || String(a.name).localeCompare(String(b.name),'ja'));
+    const people = new Set(list.map(r=>String(r.staffId))).size;
+    let cls = 'kc-day';
+    if(ds===today) cls+=' today';
+    if(people>=many) cls+=' many';
+    const chips = list.map(r=>{
+      const pend = r.status==='申請中';
+      const tip = `${r.name}　${r.type}（${stLabel(r.status)}）`;
+      return `<div class="kc-chip${pend?' pend':''}" title="${kcEsc(tip)}"${pend?` onclick="openAction('${kcEsc(r.id)}','approve')"`:''}>${kcEsc(r.name)} ${kcEsc(kcPartLabel(r))}</div>`;
+    }).join('');
+    html += `<div class="${cls}"><div class="kc-dnum"><span class="${dow===0?'sun':dow===6?'sat':''}">${d}</span>${people?`<span class="kc-cnt">${people}人</span>`:''}</div>${chips}</div>`;
+  }
+  grid.innerHTML = html;
 }
 
 // 表示上の呼び方（2026-10-14）：年次有給休暇は労働者の権利で「許可・却下」するものではないため、
@@ -950,6 +1054,7 @@ async function execAction(){
   uqLogPost();
   syncDemo();
 }
+
 // ============================================================
 // 取得の記録（2026-12-09 v3.9）
 // ・GAS「取得履歴」シートの記録（コドモンから取り込んだ分＋職員が入力した分）と、
@@ -1030,6 +1135,7 @@ function refreshAll(){
   renderAll();
   renderStaff();
   if(document.getElementById('page-shime').classList.contains('active')) renderShime();
+  if(document.getElementById('page-cal').classList.contains('active')) renderKCal();
   if(document.getElementById('page-rec').classList.contains('active')){ renderRecStaffSel(); renderRecList(); }
 }
 
@@ -1277,5 +1383,6 @@ try {
 </script>
 <!-- しおどめポータルサイトから開いたときだけ、左下に「ログアウト」（ポータルへ戻る）ボタンを出す -->
 <script src="https://kimkat01.github.io/shiodome-knowledge/portal-back.js"></script>
+
 </body>
 </html>
