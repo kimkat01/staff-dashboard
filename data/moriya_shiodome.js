@@ -2,8 +2,8 @@
    守谷しおどめ保育園（Y02）のシフトデータ
    2026年11月度・12月度（11/16〜1/15）
    コドモンのシフト管理から自動で作成（シフト自動更新ツール shift_sync）
-   元データ：moriya_shiodome_2026-11_20261208_1414.xlsx、moriya_shiodome_2026-12_20261208_1414.xlsx
-   作成：2026-12-08 14:14
+   元データ：moriya_shiodome_2026-11_20261209_1142.xlsx、moriya_shiodome_2026-12_20261209_1142.xlsx
+   作成：2026-12-09 11:42
    ※手で直しても、次の自動更新でコドモンの内容に戻ります。直すときはコドモンで直してください
    ============================================================= */
 window.SHIFT_OVERRIDE = {
@@ -13,7 +13,7 @@ window.SHIFT_OVERRIDE = {
   "start": "11/16",
   "end": "1/15"
  },
- "today": "2026-12-08",
+ "today": "2026-12-09",
  "dates": [
   {
    "col": 2,
@@ -795,10 +795,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日帰",
+     "time": "8:30-15:00"
     },
     {
      "iso": "2026-12-19",
@@ -830,10 +830,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-24",
@@ -844,17 +844,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-26",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "一日",
+     "time": "7:00-18:30"
     },
     {
      "iso": "2026-12-27",
@@ -865,10 +865,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-29",
@@ -914,24 +914,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-07",
@@ -942,10 +942,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-09",
@@ -970,31 +970,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     }
    ]
   },
@@ -1213,24 +1213,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-19",
@@ -1248,38 +1248,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-26",
@@ -1297,10 +1297,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-29",
@@ -1346,38 +1346,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-09",
@@ -1402,31 +1402,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅３",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅３",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅３",
+     "time": "9:00-18:00"
     }
    ]
   },
@@ -1645,24 +1645,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-19",
@@ -1701,17 +1701,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-26",
@@ -1778,45 +1778,45 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-09",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "一日",
+     "time": "7:00-18:30"
     },
     {
      "iso": "2027-01-10",
@@ -1834,31 +1834,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "6:45-13:15"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     }
    ]
   },
@@ -2077,10 +2077,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-17",
@@ -2091,17 +2091,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅３",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-19",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "一日",
+     "time": "7:00-18:30"
     },
     {
      "iso": "2026-12-20",
@@ -2112,24 +2112,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-23",
-     "state": "leave",
-     "cat": "有給",
-     "code": "夏休",
-     "time": "8:30-17:30"
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-24",
@@ -2140,10 +2140,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-26",
@@ -2210,38 +2210,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "6:45-13:15"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-09",
@@ -2266,31 +2266,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     }
    ]
   },
@@ -2509,24 +2509,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-19",
@@ -2544,10 +2544,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-22",
@@ -2572,17 +2572,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-26",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "一日",
+     "time": "7:00-18:30"
     },
     {
      "iso": "2026-12-27",
@@ -2593,10 +2593,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-29",
@@ -2642,38 +2642,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-09",
@@ -2698,31 +2698,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "6:45-13:15"
     }
    ]
   },
@@ -2941,24 +2941,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2026-12-19",
@@ -2978,36 +2978,36 @@ window.SHIFT_OVERRIDE = {
      "iso": "2026-12-21",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2026-12-26",
@@ -3027,7 +3027,7 @@ window.SHIFT_OVERRIDE = {
      "iso": "2026-12-28",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
@@ -3076,36 +3076,36 @@ window.SHIFT_OVERRIDE = {
      "iso": "2027-01-04",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2027-01-09",
@@ -3130,31 +3130,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "G",
+     "time": "9:00-15:00"
     }
    ]
   },
@@ -3373,24 +3373,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-19",
@@ -3408,38 +3408,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-26",
@@ -3457,10 +3457,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-29",
@@ -3506,38 +3506,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-09",
@@ -3562,31 +3562,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     }
    ]
   },
@@ -3805,24 +3805,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-19",
@@ -3840,38 +3840,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-23",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-26",
@@ -3889,10 +3889,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-29",
@@ -3938,38 +3938,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-09",
@@ -3994,31 +3994,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     }
    ]
   },
@@ -4237,24 +4237,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-19",
@@ -4272,38 +4272,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅３",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-26",
@@ -4321,10 +4321,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-29",
@@ -4370,38 +4370,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-09",
@@ -4426,31 +4426,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     }
    ]
   },
@@ -4676,24 +4676,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-19",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "一日",
+     "time": "7:00-18:30"
     },
     {
      "iso": "2026-12-20",
@@ -4704,38 +4704,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-26",
@@ -4753,10 +4753,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2026-12-29",
@@ -4802,38 +4802,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅２",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-09",
@@ -4858,31 +4858,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "6:45-13:15"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     }
    ]
   },
@@ -5101,24 +5101,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "A有給",
+     "time": "9:00-15:15"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-19",
@@ -5136,38 +5136,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2026-12-26",
@@ -5185,10 +5185,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "A有給",
+     "time": "9:00-15:15"
     },
     {
      "iso": "2026-12-29",
@@ -5234,38 +5234,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "A有給",
+     "time": "9:00-15:15"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-09",
@@ -5290,31 +5290,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     }
    ]
   },
@@ -5533,24 +5533,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "有給",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-19",
@@ -5568,24 +5568,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-24",
@@ -5596,17 +5596,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-26",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-27",
@@ -5617,10 +5617,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-29",
@@ -5666,38 +5666,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-09",
@@ -5722,31 +5722,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     }
    ]
   },
@@ -5965,24 +5965,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2026-12-19",
@@ -6000,38 +6000,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "6:45-13:15"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-26",
@@ -6049,10 +6049,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-29",
@@ -6098,17 +6098,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早2",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2027-01-06",
@@ -6119,24 +6119,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "中遅３",
+     "time": "9:00-18:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅２",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-09",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "一日",
+     "time": "7:00-18:30"
     },
     {
      "iso": "2027-01-10",
@@ -6154,31 +6154,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "遅番",
+     "code": "遅1",
+     "time": "10:00-19:00"
     }
    ]
   },
@@ -6397,24 +6397,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-19",
@@ -6432,38 +6432,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-26",
@@ -6481,10 +6481,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2026-12-29",
@@ -6530,45 +6530,45 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-09",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-10",
@@ -6586,31 +6586,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
+     "time": "8:30-17:30"
     }
    ]
   },
@@ -6829,23 +6829,23 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-18",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
@@ -6864,38 +6864,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-22",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-24",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-26",
@@ -6913,10 +6913,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-29",
@@ -6962,38 +6962,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-07",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-09",
@@ -7018,30 +7018,30 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "9:00-16:00"
     },
     {
      "iso": "2027-01-14",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-15",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     }
    ]
@@ -7261,24 +7261,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-16",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-17",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "leave",
+     "cat": "有給",
+     "code": "C有給",
+     "time": "8:00-15:15"
     },
     {
      "iso": "2026-12-19",
@@ -7296,38 +7296,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-26",
@@ -7345,10 +7345,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2026-12-29",
@@ -7394,38 +7394,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-04",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-05",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-06",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-07",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-09",
@@ -7450,31 +7450,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-13",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-14",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "8:00-16:00"
     }
    ]
   },
@@ -7695,22 +7695,22 @@ window.SHIFT_OVERRIDE = {
      "iso": "2026-12-16",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-17",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-12-19",
@@ -7728,38 +7728,38 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-12-23",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-24",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-12-26",
@@ -7777,10 +7777,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-28",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-12-29",
@@ -7828,36 +7828,36 @@ window.SHIFT_OVERRIDE = {
      "iso": "2027-01-04",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-05",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-06",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-07",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2027-01-09",
@@ -7882,31 +7882,31 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2027-01-12",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2027-01-13",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-14",
      "state": "off",
      "cat": "公休",
-     "code": "",
+     "code": "休み",
      "time": ""
     },
     {
      "iso": "2027-01-15",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     }
    ]
   },
