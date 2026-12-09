@@ -187,6 +187,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
     <div class="sidebar-item" onclick="showPage('all',this)"><span class="icon">📋</span>全申請履歴</div>
     <div class="sidebar-item" onclick="showPage('staff',this)"><span class="icon">👥</span>職員の残日数</div>
     <div class="sidebar-item" onclick="showPage('shime',this)"><span class="icon">📤</span>月次締め出力</div>
+    <div class="sidebar-item" onclick="showPage('rec',this)"><span class="icon">📒</span>取得の記録<span class="pending-cnt" id="recCnt" style="display:none">0</span></div>
     <div class="sidebar-divider"></div>
     <div class="sidebar-label">設定</div>
     <div class="sidebar-item" onclick="document.getElementById('approverModal').classList.add('open')"><span class="icon">⚙️</span>受付者名の設定</div>
@@ -274,6 +275,30 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
       ※ 忌引（就業規則の特別休暇・有給）は期間計に含めますが、有給残・5日義務には数えません。</div>
     </div>
     <!-- 職員残日数 -->
+    <!-- 取得の記録（2026-12-09 v3.9）：入職からの取得の記録／職員が入力した過去の取得の確認 -->
+    <div id="page-rec" class="page">
+      <div class="page-title">取得の記録（入職から）</div>
+      <div style="font-size:14px;margin:-8px 0 12px;line-height:1.6">職員が入力した「記録にない過去の取得」は、ここで受付すると残日数に反映されます。
+        基準日以降の日は「取得済み」に、基準日の1年前〜前日は「繰越」から引きます。それより前は記録だけ（失効済みのため）。</div>
+      <div style="font-weight:700;margin:4px 0 6px">⏳ 確認待ち（職員の入力）</div>
+      <div class="tbl-wrap" style="max-height:none;margin-bottom:18px">
+        <table>
+          <thead><tr><th>氏名</th><th>取得日</th><th>区分</th><th>日数</th><th>メモ</th><th>入力日時</th><th>操作</th></tr></thead>
+          <tbody id="recPendBody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <span style="font-weight:700">👤 職員ごとの記録</span>
+        <select class="filter-sel" id="recStaffSel" onchange="renderRecList()"></select>
+        <span id="recTotal" style="font-size:15px"></span>
+      </div>
+      <div class="tbl-wrap" style="max-height:calc(100vh - 340px)">
+        <table>
+          <thead><tr><th>取得日</th><th>区分</th><th>時間</th><th>日数</th><th>出所</th><th>状態</th><th>メモ・反映</th></tr></thead>
+          <tbody id="recListBody"></tbody>
+        </table>
+      </div>
+    </div>
     <div id="page-staff" class="page">
       <div class="page-title">職員の残日数一覧</div>
       <div class="tbl-wrap">
@@ -477,6 +502,8 @@ function initialLoad(){
   renderStaff();
   syncDemo();
   setInterval(syncDemo, 5000); // 5秒ごとに職員側の申請・承認結果を取り込む
+  // 取得の記録（v3.9）：確認待ちの件数をメニューに出す（1分ごと）
+  setTimeout(loadRecAll, 1500); setInterval(loadRecAll, 60000);
 }
 
 function getApprover(){ return lsGet('ym_approver')||'園長'; }
@@ -498,6 +525,7 @@ function showPage(name,el){
   if(name==='pending') renderPending();
   if(name==='shime') renderShime();
   if(name==='cal') renderKCal();
+  if(name==='rec') loadRecAll();
 }
 
 // ============================================================
@@ -1002,6 +1030,79 @@ async function execAction(){
   uqLogPost();
   syncDemo();
 }
+
+// ============================================================
+// 取得の記録（2026-12-09 v3.9）
+// ・GAS「取得履歴」シートの記録（コドモンから取り込んだ分＋職員が入力した分）と、
+//   有休チェッカーで受付済になった申請（有給・時間休）を、職員ごとに日付順で見せる
+// ・職員が入力した記録（確認待ち）は、ここで受付（残日数に反映）か差し戻しをする
+// ============================================================
+let recAll = null;
+function recEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function loadRecAll(){
+  let r = null;
+  try{ r = await DEMO_API.request({action:'getLeaveHistory', staffId:'', garden: MY_GARDEN}); }catch(e){ r = null; }
+  recAll = (r && r.ok) ? (r.data||[]) : null;
+  renderRecPend(); renderRecStaffSel(); renderRecList();
+}
+function renderRecPend(){
+  const body = document.getElementById('recPendBody'), cnt = document.getElementById('recCnt');
+  if(recAll===null){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">取得の記録を読み込めません（サーバー（GAS）の更新がまだかもしれません）</td></tr>'; cnt.style.display='none'; return; }
+  const p = recAll.filter(x=>x.status==='確認待ち');
+  cnt.textContent = p.length; cnt.style.display = p.length ? '' : 'none';
+  if(!p.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">確認待ちはありません</td></tr>'; return; }
+  body.innerHTML = p.map(x=>`<tr><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
+    <td>${x.kind==='時間休' ? '時間休 '+x.hours+'時間' : '1日'}</td><td>${x.days}日</td><td>${recEsc(x.memo)}</td><td style="font-size:14px">${recEsc(x.inputAt)}</td>
+    <td style="white-space:nowrap"><button class="abtn abtn-ok" onclick="recConfirm('${x.id}',this)">受付</button>
+    <button class="abtn abtn-ng" onclick="recReturn('${x.id}',this)">差し戻し</button></td></tr>`).join('');
+}
+async function recConfirm(id, btn){
+  const x = (recAll||[]).find(z=>z.id===id); if(!x) return;
+  if(!confirm(`${x.name}さん ${x.date}（${x.kind==='時間休'?'時間休 '+x.hours+'時間':'1日'}）を受付して、残日数に反映しますか？`)) return;
+  if(btn) btn.disabled = true;
+  let r = null; try{ r = await DEMO_API.request({action:'confirmLeaveHistory', id, garden: MY_GARDEN, approver: getApprover()}); }catch(e){}
+  if(!r || !r.ok){ if(btn) btn.disabled = false; alert('受付できませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
+  alert('受付しました。\n反映：' + (r.applied||''));
+  await loadRecAll(); syncDemo();
+}
+async function recReturn(id, btn){
+  const reason = prompt('差し戻しの理由（職員に表示されます。空欄でも可）', '');
+  if(reason===null) return;
+  if(btn) btn.disabled = true;
+  let r = null; try{ r = await DEMO_API.request({action:'returnLeaveHistory', id, garden: MY_GARDEN, approver: getApprover(), reason}); }catch(e){}
+  if(!r || !r.ok){ if(btn) btn.disabled = false; alert('差し戻しできませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
+  await loadRecAll();
+}
+function renderRecStaffSel(){
+  const sel = document.getElementById('recStaffSel'), cur = sel.value;
+  const staff = DB.getStaff();
+  sel.innerHTML = staff.map(s=>`<option value="${recEsc(s.id)}">${recEsc(s.name)}</option>`).join('');
+  if(cur && staff.some(s=>String(s.id)===cur)) sel.value = cur;
+}
+function renderRecList(){
+  const body = document.getElementById('recListBody'), tot = document.getElementById('recTotal');
+  const id = document.getElementById('recStaffSel').value;
+  const s = DB.getStaff().find(z=>String(z.id)===String(id));
+  if(!s){ body.innerHTML=''; tot.textContent=''; return; }
+  const daily = Number(s.dailyHours)>0 ? Number(s.dailyHours) : 8;
+  const items = (recAll||[]).filter(x=>String(x.staffId)===String(id)).map(x=>({date:x.date, kind:x.kind, hours:Number(x.hours)||0, days:Number(x.days)||0,
+    src:x.source, status:x.status, note:[x.memo, x.reason?'差し戻し理由：'+x.reason:'', x.applied].filter(Boolean).join('／')}));
+  DB.getRequests().filter(q=>String(q.staffId)===String(id) && q.status==='承認済' && (q.category==='有給'||q.category==='時間単位'||!q.category))
+    .forEach(q=>{ const d=Number(q.days)||0; items.push({date:String(q.date||'').replace(/\//g,'-'), kind:q.category==='時間単位'?'時間休':(d>=1?'1日':'半日'),
+      hours:Math.round(d*daily*100)/100, days:d, src:'有休チェッカー', status:'確定', note:q.type||''}); });
+  items.sort((a,b)=> a.date<b.date ? 1 : a.date>b.date ? -1 : 0);
+  const ok = items.filter(x=>x.status==='確定');
+  const nd = ok.filter(x=>x.kind!=='時間休').reduce((a,x)=>a+x.days,0), nh = ok.filter(x=>x.kind==='時間休').reduce((a,x)=>a+x.hours,0);
+  tot.textContent = `確定分：${Math.round(nd*10)/10}日＋時間休${Math.round(nh*100)/100}時間（合計 約${Math.round((nd+nh/daily)*100)/100}日）／入職日 ${s.hire||'—'}`;
+  if(!items.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">記録はありません</td></tr>'; return; }
+  body.innerHTML = items.map(x=>{
+    const dt = new Date(x.date.replace(/-/g,'/'));
+    const st = x.status==='確定' ? '<span class="sbadge s-ok">確定</span>' : x.status==='確認待ち' ? '<span class="sbadge s-pend">確認待ち</span>' : '<span class="sbadge s-sodan">差し戻し</span>';
+    return `<tr><td>${x.date}（${DOW_JP[dt.getDay()]}）</td><td>${x.kind}</td><td>${Math.round(x.hours*100)/100}時間</td><td>${Math.round(x.days*1000)/1000}日</td>
+      <td>${recEsc(x.src)}</td><td>${st}</td><td style="font-size:14px">${recEsc(x.note)}</td></tr>`;
+  }).join('');
+}
+
 // 利用状況：園長が有給の申請を受付・相談した（2026-10-21）
 function uqLogPost(){ try{ if(window.ShiodomeLog) ShiodomeLog.post('園長', '有給チェッカー', MY_GARDEN); }catch(e){} }
 
@@ -1011,6 +1112,7 @@ function refreshAll(){
   renderStaff();
   if(document.getElementById('page-shime').classList.contains('active')) renderShime();
   if(document.getElementById('page-cal').classList.contains('active')) renderKCal();
+  if(document.getElementById('page-rec').classList.contains('active')){ renderRecStaffSel(); renderRecList(); }
 }
 
 // ============================================================
@@ -1261,7 +1363,7 @@ try {
 <script>
 /* ★試作版：書き込み系の通信を止める（本番のスプレッドシートを変えないため） */
 (function(){
-  var WRITE = ['addRequest','approveRequest','rejectRequest','updateStaff','updateRequestDate','updateRequestType'];
+  var WRITE = ['addRequest','approveRequest','rejectRequest','updateStaff','updateRequestDate','updateRequestType','addLeaveHistory','cancelLeaveHistory','confirmLeaveHistory','returnLeaveHistory'];
   function wrap(obj, fn){
     if(!obj || typeof obj[fn] !== 'function') return;
     var orig = obj[fn];
