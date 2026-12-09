@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<!-- ★ アプリ名を変更する場合はこの<title>【試作】と、直下のhd-titleを変更してください -->
+<title>UQチェッカー - 園長受付画面</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#4169e1;--bl:#eef2fd;--bld:#2d4fba;--blm:#5a7ee8;
+  --green:#1a7a4a;--gl:#e8f5ef;--gb:#a0d8b8;
+  --red:#b83232;--rl:#fef0f0;--rb:#f5b0b0;
+  --warn:#a05a00;--wl:#fff8e6;--wb:#f0c050;
+  --t:#000;--ts:#000;--tm:#000;
+  --bd:#e5e5e3;--bg:#f5f5f2;--w:#fff;--sb:#f0f0ec;
+  --r:10px;--rs:6px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI',sans-serif;background:var(--bg);color:var(--t);font-size:16px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--blue);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-title{font-size:18px;font-weight:700;color:#fff;letter-spacing:0.03em}
+.topbar-sub{font-size:14px;color:rgba(255,255,255,0.7)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.badge-pending{background:rgba(255,220,50,0.35);color:#fff;border:1px solid rgba(255,220,50,0.5);padding:3px 12px;border-radius:100px;font-size:14px;font-weight:600}
+.refresh-btn{background:rgba(255,255,255,0.15);color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:14px;font-family:inherit;cursor:pointer}
+.refresh-btn:hover{background:rgba(255,255,255,0.25)}
+.layout{display:flex;flex:1;overflow:hidden;height:calc(100vh - 52px)}
+.sidebar{width:220px;background:var(--sb);border-right:1px solid var(--bd);flex-shrink:0;display:flex;flex-direction:column;overflow-y:auto;padding:12px 0}
+.sidebar-label{font-size:13px;color:var(--tm);font-weight:600;padding:0 16px 6px;letter-spacing:0.06em;text-transform:uppercase}
+.sidebar-item{display:flex;align-items:center;gap:9px;padding:9px 16px;font-size:15px;color:var(--ts);cursor:pointer}
+.sidebar-item:hover{background:rgba(0,0,0,0.04);color:var(--t)}
+.sidebar-item.active{background:var(--bl);color:var(--blue);font-weight:600}
+.sidebar-item .icon{font-size:18px;width:20px;text-align:center}
+.sidebar-divider{height:1px;background:var(--bd);margin:8px 12px}
+.pending-cnt{margin-left:auto;background:var(--wl);color:var(--warn);font-size:13px;font-weight:700;padding:1px 7px;border-radius:100px;border:1px solid var(--wb)}
+.main{flex:1;overflow-y:auto;padding:20px}
+/* stat */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stat{background:var(--w);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px}
+.stat-lbl{font-size:14px;color:var(--tm);margin-bottom:5px}
+.stat-val{font-size:28px;font-weight:700;color:var(--t)}
+.stat-sub{font-size:14px;color:var(--tm);margin-top:3px}
+.stat.warn .stat-val{color:var(--warn)}
+/* alert */
+.alert-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--wl);border:1px solid var(--wb);border-radius:var(--rs);margin-bottom:16px;font-size:15px;color:var(--warn);display:none}
+.alert-bar.show{display:flex}
+/* toolbar */
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.srch{position:relative}
+.srch input{padding:7px 10px 7px 30px;border:1px solid var(--bd);border-radius:var(--rs);font-size:15px;font-family:inherit;background:var(--w);color:var(--t);width:200px}
+.srch input:focus{outline:none;border-color:var(--blm)}
+.srch-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--tm);font-size:16px;pointer-events:none}
+.filter-sel{padding:7px 10px;border:1px solid var(--bd);border-radius:var(--rs);font-size:15px;font-family:inherit;background:var(--w);color:var(--t);cursor:pointer}
+/* table */
+/* 2026-10-06：表の見出し行（一番上の行）を固定し、中身だけスクロールする。全園共通 */
+.tbl-wrap{background:var(--w);border:1px solid var(--bd);border-radius:var(--r);overflow:auto;max-height:calc(100vh - 200px)}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:14px;font-weight:600;color:var(--tm);padding:10px 12px;text-align:left;background:var(--sb);border-bottom:1px solid var(--bd);white-space:nowrap;position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 var(--bd)}
+tbody tr{border-bottom:1px solid var(--bd)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#fafaf8}
+tbody td{padding:11px 12px;font-size:15px;vertical-align:middle}
+.sbadge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:100px;font-size:13px;font-weight:600}
+.s-pend{background:var(--wl);color:var(--warn)}
+.s-ok{background:var(--gl);color:var(--green)}
+.s-ng{background:var(--rl);color:var(--red)}
+.s-sodan{background:#f3ecfb;color:#7b3fb5}
+.s-gray{background:var(--bg);color:var(--ts);border:1px solid var(--bd)}
+.s-summer{background:#fff0f7;color:#ff69b4}
+.action-row{display:flex;gap:6px}
+.abtn{padding:5px 12px;border-radius:var(--rs);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:opacity 0.15s}
+.abtn:active{opacity:0.8}
+.abtn-ok{background:var(--blue);color:#fff}
+.abtn-ng{background:var(--rl);color:var(--red);border:1px solid var(--rb)}
+.abtn:disabled{opacity:0.3;cursor:not-allowed}
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.25);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--w);border-radius:14px;padding:24px;width:420px;max-width:90vw}
+.modal-title{font-size:18px;font-weight:600;margin-bottom:16px;color:var(--t)}
+.modal-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);font-size:16px}
+.modal-row:last-of-type{border-bottom:none;margin-bottom:12px}
+.modal-key{color:var(--ts)}
+.modal-val{font-weight:500}
+.modal-label{font-size:14px;color:var(--tm);margin:12px 0 5px;font-weight:500}
+.modal-input{width:100%;padding:10px;border:1px solid var(--bd);border-radius:var(--rs);font-size:16px;font-family:inherit;background:var(--bg);color:var(--t)}
+.modal-input:focus{outline:none;border-color:var(--blm)}
+.modal-btns{display:flex;gap:8px;margin-top:16px}
+.modal-btn{flex:1;padding:11px;border:1px solid var(--bd);border-radius:var(--rs);font-size:16px;font-family:inherit;cursor:pointer;font-weight:600}
+.modal-btn-ok{background:var(--blue);color:#fff;border-color:var(--blue)}
+.modal-btn-ok:hover{background:var(--bld)}
+.modal-btn-ng{background:var(--rl);color:var(--red);border-color:var(--rb)}
+.modal-btn-cancel{background:var(--w);color:var(--ts)}
+.modal-btn-cancel:hover{background:var(--bg)}
+/* 職員編集モーダル */
+.se-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.se-grid label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ts);font-weight:500}
+.se-grid .modal-input{padding:8px 10px}
+.se-sec{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--blue);border-bottom:1px solid var(--bd);padding:6px 0 4px;margin-top:4px}
+.se-preview{margin-top:14px;background:var(--bg);border-radius:var(--rs);padding:10px 12px;font-size:15px}
+@media (max-width:520px){.se-grid{grid-template-columns:1fr}}
+/* 休み予定カレンダー（2026-12-09） */
+.kc-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.kc-nav{border:1px solid var(--bd);background:var(--w);border-radius:6px;padding:5px 12px;font-size:15px;cursor:pointer;font-family:inherit}
+.kc-nav:hover{background:var(--bl)}
+.kc-label{font-size:18px;font-weight:700;min-width:120px;text-align:center}
+.kc-legend{font-size:14px;display:flex;gap:12px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.kc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kc-dow{font-size:14px;font-weight:700;text-align:center;padding:4px 0}
+.kc-day{background:var(--w);border:1px solid var(--bd);border-radius:8px;min-height:96px;padding:5px 6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.kc-day.other{background:transparent;border:none}
+.kc-day.today{border:2px solid var(--blue)}
+.kc-day.many{background:#fff4f4;border-color:var(--rb)}
+.kc-dnum{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700}
+.kc-dnum .sun{color:#e05a5a}.kc-dnum .sat{color:#4a7fd6}
+.kc-cnt{font-size:12px;font-weight:700;padding:1px 6px;border-radius:100px;background:var(--bl);color:var(--bld)}
+.kc-day.many .kc-cnt{background:var(--rl);color:var(--red)}
+.kc-chip{font-size:13px;line-height:1.3;padding:2px 6px;border-radius:5px;background:var(--bl);color:#000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc-chip.pend{background:var(--wl);border:1px dashed var(--wb);cursor:pointer}
+.kc-chip.pend:hover{background:#ffefc2}
+.kc-note{font-size:14px;margin-top:10px}
+.dt-wrap{display:flex;gap:6px;align-items:center}
+.dt-wrap .modal-input{flex:1}
+.dt-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:36px;flex-shrink:0;border:1px solid var(--bd);background:var(--w);border-radius:var(--rs);cursor:pointer;font-size:18px;line-height:1;overflow:hidden}
+/* 📅の上に透明なカレンダー入力を重ねる（押した場所にカレンダーが開く。スマホでもそのまま開く） */
+.dt-native{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0;margin:0;font-size:18px}
+.dt-native::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.dt-btn:hover{background:var(--bg)}
+.dt-err{border-color:var(--red) !important;background:var(--rl) !important}
+.se-taken{max-height:180px;overflow-y:auto;font-size:15px;margin-top:6px}
+.se-taken table{width:100%;border-collapse:collapse}
+.se-taken td{padding:5px 6px;border-bottom:1px solid var(--bd)}
+.se-taken .sum{font-size:14px;color:var(--ts);padding:4px 0 6px}
+.se-taken .re-btn{padding:3px 8px;font-size:14px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--t);cursor:pointer;font-family:inherit;white-space:nowrap}
+#reqEditModal{z-index:110}
+.re-hours{display:none;align-items:center;gap:8px;margin-top:8px}
+.re-hours.show{display:flex}
+.re-hours .modal-input{width:90px}
+.re-note{font-size:14px;color:var(--ts);margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:6px}
+/* 月次締め出力（2026-10-14） */
+.shime-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.shime-period{font-size:15px;color:var(--ts)}
+.shime-period b{color:var(--t);font-size:16px}
+.shime-btn{padding:8px 16px;border-radius:var(--rs);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border:none;background:var(--blue);color:#fff}
+.shime-btn:hover{background:var(--bld)}
+.shime-btn:disabled{opacity:.5;cursor:wait}
+.shime-note{font-size:14px;color:var(--tm);margin-top:8px;line-height:1.6}
+.shime-warn{display:none;padding:9px 14px;background:var(--wl);border:1px solid var(--wb);border-radius:var(--rs);margin-bottom:12px;font-size:15px;color:var(--warn)}
+td.num,th.num{text-align:right}
+/* page */
+.page{display:none}
+.page.active{display:block}
+.empty{padding:40px;text-align:center;font-size:15px;color:var(--tm)}
+.page-title{font-size:17px;font-weight:600;color:var(--t);margin-bottom:16px}
+</style>
+<style>
+/* ★ 社会福祉法人雄雅会（園コード Y〜）は緑テーマ（2026-09） */
+html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
+</style>
+</head>
+<body>
+<!-- ★試作版（2026-12-09）：本番データを「見るだけ」。申請・受付などの書き込みは止めてある -->
+<div style="background:#fff3cd;color:#000;border-bottom:2px solid #f0c050;padding:8px 12px;font-size:14px;font-weight:700;text-align:center">🧪 試作版（見るだけ）：本番のデータを表示していますが、受付・相談・編集はできません</div>
+<div id="gardenErrorView" style="display:none;min-height:100vh;display:none;align-items:center;justify-content:center;background:var(--bg,#f5f6fa);padding:24px">
+  <div style="max-width:360px;text-align:center;background:#fff;border-radius:12px;padding:32px 24px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
+    <div style="font-size:20px;font-weight:700;color:var(--t,#000);margin-bottom:12px">UQチェッカー｜園長受付</div>
+    <div style="font-size:16px;color:#c0392b;line-height:1.7">このURLからはアクセスできません。<br>園ごとに配布されている専用のリンクをご利用ください。</div>
+    <div style="margin-top:10px;font-size:14px;color:#000">リンクが分からない場合は、本部にご確認ください。</div>
+  </div>
+</div>
+<div id="appRoot" style="display:none">
+<div class="topbar">
+  <div>
+    <div class="topbar-title">UQチェッカー｜園長受付</div>
+    <div class="topbar-sub" id="hdSub">柴学園 有給管理システム</div>
+  </div>
+  <div class="topbar-right">
+    <span class="badge-pending" id="topPending">受付待ち 0件</span>
+    <button class="refresh-btn" onclick="refreshAll()">🔄 更新</button>
+  </div>
+</div>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-label">メニュー</div>
+    <div class="sidebar-item active" onclick="showPage('pending',this)"><span class="icon">⏳</span>受付待ち<span class="pending-cnt" id="sidebarCnt">0</span></div>
+    <div class="sidebar-item" onclick="showPage('cal',this)"><span class="icon">📅</span>休み予定カレンダー</div>
+    <div class="sidebar-item" onclick="showPage('all',this)"><span class="icon">📋</span>全申請履歴</div>
+    <div class="sidebar-item" onclick="showPage('staff',this)"><span class="icon">👥</span>職員の残日数</div>
+    <div class="sidebar-item" onclick="showPage('shime',this)"><span class="icon">📤</span>月次締め出力</div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-label">設定</div>
+    <div class="sidebar-item" onclick="document.getElementById('approverModal').classList.add('open')"><span class="icon">⚙️</span>受付者名の設定</div>
+  </div>
+  <div class="main">
+    <!-- 承認待ち -->
+    <div id="page-pending" class="page active">
+      <div class="page-title">受付待ちの申請</div>
+      <div class="alert-bar" id="alertBar">⚠️ <span id="alertText"></span></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>氏名</th><th>取得希望日</th><th>種別</th><th>基準日</th><th>申請日時</th><th>メモ</th><th>操作</th></tr></thead>
+          <tbody id="pendingBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- 休み予定カレンダー（2026-12-09）：誰がいつ休む予定かを月のカレンダーで見る -->
+    <div id="page-cal" class="page">
+      <div class="page-title">休み予定カレンダー</div>
+      <div class="kc-bar">
+        <button class="kc-nav" onclick="kcMove(-1)">‹ 前の月</button>
+        <span class="kc-label" id="kcLabel"></span>
+        <button class="kc-nav" onclick="kcMove(1)">次の月 ›</button>
+        <button class="kc-nav" onclick="kcToday()">今月</button>
+        <label style="font-size:14px">注意する人数
+          <select class="filter-sel" id="kcMany" onchange="kcSaveMany()">
+            <option value="2">2人以上</option><option value="3">3人以上</option><option value="4">4人以上</option><option value="5">5人以上</option><option value="99">表示しない</option>
+          </select>
+        </label>
+        <div class="kc-legend">
+          <span><span class="kc-chip" style="display:inline-block">受付済</span></span>
+          <span><span class="kc-chip pend" style="display:inline-block;cursor:default">申請中</span></span>
+        </div>
+      </div>
+      <div class="kc-grid" id="kcGrid"></div>
+      <div class="kc-note">※ 「申請中」「受付済」の休みを表示しています（「相談」になった申請は出しません）。申請中の名前を押すと受付の確認画面が開きます。<br>
+      ※ 職員の申請画面のカレンダーにも、同じ園で休む予定の人の名前と人数が出ます（休みの種類・メモは職員には見せていません）。</div>
+    </div>
+    <!-- 全履歴 -->
+    <div id="page-all" class="page">
+      <div class="page-title">全申請履歴</div>
+      <div class="toolbar">
+        <div class="srch"><span class="srch-icon">🔍</span><input type="text" placeholder="名前で検索" id="histSearch" oninput="renderAll()"></div>
+        <select class="filter-sel" id="histStatus" onchange="renderAll()">
+          <option value="">全ステータス</option>
+          <option value="申請中">申請中</option>
+          <option value="承認済">受付済</option>
+          <option value="却下">相談</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>氏名</th><th>取得日</th><th>種別</th><th>申請日時</th><th>受付者</th><th>ステータス</th><th>編集</th></tr></thead>
+          <tbody id="allBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- 月次締め出力（2026-10-14追加・全園共通） -->
+    <div id="page-shime" class="page">
+      <div class="page-title">月次締め出力（期間中の取得一覧）</div>
+      <div class="shime-bar">
+        <label style="font-size:15px">締め月
+          <select class="filter-sel" id="shimeMonth" onchange="renderShime()"></select>
+        </label>
+        <label style="font-size:15px">締め日
+          <select class="filter-sel" id="shimeDay" onchange="onShimeDayChange()">
+            <option value="15">15日締め</option>
+            <option value="20">20日締め</option>
+            <option value="25">25日締め</option>
+            <option value="0">末日締め</option>
+          </select>
+        </label>
+        <span class="shime-period" id="shimePeriod"></span>
+        <button class="shime-btn" id="shimeXlsxBtn" onclick="exportShimeXlsx()" style="margin-left:auto">📥 Excelで出力</button>
+      </div>
+      <div class="shime-warn" id="shimeWarn"></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>氏名</th><th>雇用形態</th><th class="num">有給（日）</th><th class="num">時間休（時間）</th><th class="num">夏期（日）</th><th class="num">忌引（日）</th><th class="num">期間計（日）</th><th>取得日</th><th class="num">有給残（現在）</th><th>5日義務</th></tr></thead>
+          <tbody id="shimeBody"></tbody>
+        </table>
+      </div>
+      <div class="shime-note">※ 受付済みの申請だけを集計しています（申請中は集計に入れず、Excelの明細に「申請中」として載せます。「相談」になった申請は載せません）。<br>
+      ※ Excelには「職員別集計」と「取得明細」の2枚のシートが入ります。時間休は「1日の所定時間」で日数に直して期間計に含めます（8時間勤務なら1時間＝0.125日）。<br>
+      ※ 忌引（就業規則の特別休暇・有給）は期間計に含めますが、有給残・5日義務には数えません。</div>
+    </div>
+    <!-- 職員残日数 -->
+    <div id="page-staff" class="page">
+      <div class="page-title">職員の残日数一覧</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>氏名</th><th>雇用形態</th><th>有給付与</th><th>繰越</th><th>取得済</th><th>有給残</th><th>基準日</th><th>夏期休暇</th><th>時間休</th><th>5日義務</th><th>編集</th></tr></thead>
+          <tbody id="staffBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 承認/却下モーダル -->
+<div class="modal-overlay" id="actionModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">申請内容の確認</div>
+    <div id="modalBody"></div>
+    <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+<!-- 職員の残日数 編集モーダル（2026-10-06追加：園長が職員マスタを直接修正できる） -->
+<div class="modal-overlay" id="staffEditModal">
+  <div class="modal" style="width:520px;max-height:90vh;overflow-y:auto">
+    <div class="modal-title" id="seTitle">職員情報の編集</div>
+    <div class="se-grid">
+      <label>雇用形態<select class="modal-input" id="se_type"><option>正規</option><option>パート</option><option>嘱託</option></select></label>
+      <label>状態（育休中など）<input class="modal-input" id="se_status" list="seStatusList" placeholder="空欄＝通常"></label>
+      <label>1日の所定時間（時間）<input class="modal-input" type="number" step="0.25" min="1" max="12" id="se_dailyHours" placeholder="8"></label>
+      <div class="se-sec">有給休暇</div>
+      <label>今年度付与（日）<input class="modal-input" type="number" step="any" min="0" id="se_grant"></label>
+      <label>繰越（日）<input class="modal-input" type="number" step="any" min="0" id="se_carry"></label>
+      <label>取得済み（日）<input class="modal-input" type="number" step="any" min="0" id="se_used"></label>
+      <label>基準日（直近付与日）<span class="dt-wrap"><input class="modal-input" type="text" inputmode="numeric" id="se_grantDate" placeholder="例：2026/10/1"><span class="dt-btn" title="カレンダーから選ぶ">📅<input type="date" class="dt-native" data-for="se_grantDate" aria-label="カレンダーから選ぶ"></span></span></label>
+      <label>次回付与日<span class="dt-wrap"><input class="modal-input" type="text" inputmode="numeric" id="se_nextGrantDate" placeholder="例：2027/10/1"><span class="dt-btn" title="カレンダーから選ぶ">📅<input type="date" class="dt-native" data-for="se_nextGrantDate" aria-label="カレンダーから選ぶ"></span></span></label>
+      <label>次回付与日数<input class="modal-input" type="number" step="1" min="0" id="se_nextGrant"></label>
+      <div class="se-sec">夏期休暇</div>
+      <label>夏期付与（日）<input class="modal-input" type="number" step="1" min="0" id="se_summerTotal"></label>
+      <label>夏期取得済（日）<input class="modal-input" type="number" step="1" min="0" id="se_summerUsed"></label>
+      <div class="se-sec">時間休</div>
+      <label>時間休付与（日）<input class="modal-input" type="number" step="any" min="0" id="se_hourLeaveGrant"></label>
+      <label>時間休取得済（日）<input class="modal-input" type="number" step="any" min="0" id="se_hourLeaveUsed"></label>
+    </div>
+    <div class="se-sec" style="margin-top:14px">取得日の一覧（アプリから申請・受付されたもの）</div>
+    <div id="seTaken" class="se-taken"></div>
+    <datalist id="seStatusList"><option value="育休中"><option value="産休中"><option value="休職中"></datalist>
+    <div class="se-preview" id="sePreview"></div>
+    <div style="font-size:13px;color:var(--tm);margin-top:6px">※ 時間休は1時間＝1日の所定時間分の1日です（8時間勤務なら0.125日、6時間勤務なら約0.167日）。変更内容はスプレッドシートの「変更履歴」シートに記録されます。</div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" onclick="closeStaffEdit()">キャンセル</button>
+      <button class="modal-btn modal-btn-ok" id="seSaveBtn" onclick="saveStaffEdit()">保存</button>
+    </div>
+  </div>
+</div>
+<!-- 申請の取得日 編集モーダル（2026-10-06追加） -->
+<div class="modal-overlay" id="reqEditModal">
+  <div class="modal">
+    <div class="modal-title">申請の取得日・種別を変更</div>
+    <div id="reInfo"></div>
+    <div class="modal-label">取得日</div>
+    <span class="dt-wrap"><input class="modal-input" type="text" inputmode="numeric" id="re_date" placeholder="例：2026/10/6"><span class="dt-btn" title="カレンダーから選ぶ">📅<input type="date" class="dt-native" data-for="re_date" aria-label="カレンダーから選ぶ"></span></span>
+    <div class="modal-label">種別（2026-11-12追加：後から夏期⇔有給などに変えられます）</div>
+    <select class="modal-input" id="re_kind" onchange="updateReqEditPreview()">
+      <option value="有給|全日">📋 有給（全日）</option>
+      <option value="有給|午前半休">📋 有給（午前半休）</option>
+      <option value="有給|午後半休">📋 有給（午後半休）</option>
+      <option value="夏期|全日（夏季）">☀️ 夏期休暇（全日）</option>
+      <option value="時間単位|">⏰ 時間休</option>
+      <option value="忌引|全日（忌引）">🕊️ 忌引休暇（全日）</option>
+    </select>
+    <div class="re-hours" id="re_hoursWrap"><input class="modal-input" type="number" min="1" max="12" step="1" id="re_hours" value="1" oninput="updateReqEditPreview()"><span>時間</span></div>
+    <div class="re-note" id="re_note"></div>
+    <div style="font-size:13px;color:var(--tm);margin-top:8px">※ 受付済の申請の種別を変えると、職員の取得済み日数（有給・夏期・時間休）も自動で付け替えます。変更内容は「変更履歴」シートに記録されます。</div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" onclick="closeReqEdit()">キャンセル</button>
+      <button class="modal-btn modal-btn-ok" id="reSaveBtn" onclick="saveReqEdit()">保存</button>
+    </div>
+  </div>
+</div>
+<!-- 承認者設定モーダル -->
+<div class="modal-overlay" id="approverModal">
+  <div class="modal">
+    <div class="modal-title">受付者名の設定</div>
+    <div class="modal-label">受付者名（園長のお名前）</div>
+    <input type="text" class="modal-input" id="approverInput" placeholder="例：園長 鈴木">
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" onclick="document.getElementById('approverModal').classList.remove('open')">キャンセル</button>
+      <button class="modal-btn modal-btn-ok" onclick="saveApprover()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="../gardens.js"></script>
+<script>
+/* 社会福祉法人雄雅会の園（園コードがYで始まる園）は緑にする（ユウガボットと同じ #43a047） */
+try{ var _lg=(typeof gardenFromUrl==='function')?gardenFromUrl():null;
+  if(_lg && /^Y/.test(_lg.code||'')) document.documentElement.classList.add('law-y'); }catch(e){}
+</script>
+<script src="_shared.js?v=8"></script>
+<script src="../access-log.js"></script>
+<script>
+// ★ 園の決め方（2026-09 改修）：URLの ?garden=園名 をそのまま使う。
+//   ・職員マスタ（スプレッドシート）のQ列「園名」、申請ログのD列「園名」が一致するものだけを表示する
+//     （GASが全園分を返しても、ここで自分の園だけに絞る）。
+//   ・新しい園を増やすときは、スプレッドシートに行を追加するだけでよい（このファイルの修正は不要）。
+//   ・?garden が無いURLでは「このURLからはアクセスできません」を表示する（他園にはフォールバックしない）。
+//   KEY_STAFF/KEY_REQUESTS は園ごとに分ける（kimkat01.github.io 配下の別リポジトリと
+//   localStorage が共有される＝オリジン単位のため、混線を防ぐ目的）。表示される実データは
+//   このあと syncDemo() がデモ専用GASから園名付きで取得して上書きするので、ここでのローカル
+//   既定値は通信できないときだけのフォールバック。
+// ?garden= には園キー（例：tsukuba）と日本語の園名のどちらも使える。園マスタ（../gardens.js）で日本語の園名に直す。
+const _gardenRaw = (new URLSearchParams(location.search).get('garden') || '').trim();
+const _gardenM = (typeof findGarden === 'function') ? findGarden(_gardenRaw) : null;
+const MY_GARDEN = _gardenM ? _gardenM.name : _gardenRaw;
+// ブラウザ保存用の園キー。既存の2園は従来のキーを維持し、それ以外は園名から自動で作る。
+function gardenKeyOf(name){
+  const m = (typeof findGarden === 'function') ? findGarden(name) : null;
+  if(m) return m.key;                      // 園マスタ（../gardens.js）の園キーを使う
+  const KNOWN = {'しおどめ保育園つくば':'tsukuba','ふれあいしおどめ保育園':'fureai_shiodome'};
+  if(KNOWN[name]) return KNOWN[name];
+  let h = 0;
+  for(const c of name){ h = (h*31 + c.codePointAt(0)) >>> 0; }
+  return 'g' + h.toString(36);
+}
+const GARDEN_KEY = gardenKeyOf(MY_GARDEN || 'none');
+DB.KEY_STAFF = 'ym_staff_' + GARDEN_KEY;
+DB.KEY_REQUESTS = 'ym_requests_' + GARDEN_KEY;
+// 画面に出す職員・申請は、必ずこの園のものだけにする
+function onlyMyGarden(list){ return (list||[]).filter(x => x && x.garden === MY_GARDEN); }
+{
+  const _getStaff = DB.getStaff.bind(DB), _getRequests = DB.getRequests.bind(DB);
+  DB.getStaff = () => onlyMyGarden(_getStaff());
+  DB.getRequests = () => onlyMyGarden(_getRequests());
+}
+let _staffLoaded = false; // シートから職員一覧を1回でも受け取れたか
+
+// ページを開くたびに、過去の本番同期などで残っているローカルデータを初回だけ一掃し、
+// 以降は園長用・職員用で共有するデモデータとして扱う（=職員の申請が園長画面にも反映される）
+try { DB.ensureDemoData(); } catch(e){ console.error('ensureDemoData失敗:', e); }
+let currentReqId = null;
+let currentAction = null;
+
+// ============================================================
+// デモ専用GAS連携（別端末間でデータを共有するため）
+// demo_gas_code.js をデプロイしたウェブアプリのURLをここに貼る。
+// 未設定（プレースホルダのまま）の間は通信に失敗するだけで、
+// 従来どおりこの端末のlocalStorageだけで動く（壊れない）。
+// ============================================================
+const DEMO_GAS_URL = 'https://script.google.com/macros/s/AKfycbwoVzAB2ZHhhX6O7vHBJstEU4KEN5lGFwSfrCIRXBj7RahQ046-nyR9zlmd5qseECGgCg/exec';
+
+const DEMO_API = {
+  async request(params){
+    try{ return await this._fetchText(params); }
+    catch(e){ return await this.jsonp(params); }
+  },
+  async _fetchText(params){
+    const query = new URLSearchParams({...params, callback:'cb'}).toString();
+    const res = await fetch(DEMO_GAS_URL + '?' + query, { method:'GET', redirect:'follow' });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const text = await res.text();
+    const m = text.trim().match(/^[\w$]+\s*\(([\s\S]*)\)\s*;?$/);
+    return JSON.parse(m ? m[1] : text);
+  },
+  jsonp(params){
+    return new Promise((resolve,reject)=>{
+      const cb='cb_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+      const script=document.createElement('script');
+      const query=new URLSearchParams({...params, callback:cb}).toString();
+      script.src=DEMO_GAS_URL+'?'+query;
+      script.onerror=()=>{ delete window[cb]; reject(new Error('JSONP error')); };
+      window[cb]=(data)=>{ delete window[cb]; if(script.parentNode) document.head.removeChild(script); resolve(data); };
+      document.head.appendChild(script);
+      setTimeout(()=>{ if(window[cb]){ delete window[cb]; reject(new Error('timeout')); } },15000);
+    });
+  },
+  async getStaff(garden){ try{ const r=await this.request({action:'getStaff',garden:garden||''}); return r.ok?r.data:null; }catch(e){ return null; } },
+  async getRequests(garden){ try{ const r=await this.request({action:'getRequests',garden:garden||''}); return r.ok?r.data:null; }catch(e){ return null; } },
+  async approveRequest(reqId, approver){ try{ return await this.request({action:'approveRequest',reqId,approver,garden:MY_GARDEN}); }catch(e){ return {ok:false}; } },
+  async rejectRequest(reqId, approver, reason){ try{ return await this.request({action:'rejectRequest',reqId,approver,reason:reason||'',garden:MY_GARDEN}); }catch(e){ return {ok:false}; } },
+  // 職員マスタの値を園長が変更する（GAS側に updateStaff の追記が必要）
+  async updateRequestDate(reqId, date, editor){ try{ return await this.request({action:'updateRequestDate',reqId,date,garden:MY_GARDEN,editor:editor||''}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
+  // 申請の種別を変更する（2026-11-12追加。GAS側に updateRequestType が必要）
+  async updateRequestType(reqId, category, type, days, editor){ try{ return await this.request({action:'updateRequestType',reqId,category,type,days,garden:MY_GARDEN,editor:editor||''}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
+  async updateStaff(id, data, editor){ try{ return await this.request({action:'updateStaff',id,garden:MY_GARDEN,editor:editor||'',data:JSON.stringify(data)}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
+};
+
+// デモ専用GASから最新データを取ってきてローカルキャッシュに反映する。
+// URL未設定・通信失敗のときは何もせず、既存のlocalStorageデータのまま表示する。
+async function syncDemo(){
+  const [staff, reqs] = await Promise.all([DEMO_API.getStaff(MY_GARDEN), DEMO_API.getRequests(MY_GARDEN)]);
+  if(staff && staff.length){ DB.saveStaff(onlyMyGarden(staff)); _staffLoaded = true; }
+  if(reqs) DB.saveRequests(onlyMyGarden(reqs));
+  if(staff || reqs) refreshAll();
+}
+
+function initialLoad(){
+  document.getElementById('appRoot').style.display = '';
+  document.getElementById('hdSub').textContent = `${(document.documentElement.classList.contains('law-y')?'雄雅会':'柴学園')} 有給管理システム｜${MY_GARDEN}`;
+  renderPending();
+  renderAll();
+  renderStaff();
+  syncDemo();
+  setInterval(syncDemo, 5000); // 5秒ごとに職員側の申請・承認結果を取り込む
+}
+
+function getApprover(){ return lsGet('ym_approver')||'園長'; }
+function saveApprover(){
+  const v=document.getElementById('approverInput').value.trim()||'園長';
+  lsSet('ym_approver',v);
+  document.getElementById('approverModal').classList.remove('open');
+  alert('受付者名を「'+v+'」に設定しました');
+}
+try { document.getElementById('approverInput').value = getApprover(); } catch(e){ console.error('approverInput初期化失敗:', e); }
+
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.sidebar-item').forEach(s=>s.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(name==='all') renderAll();
+  if(name==='staff') renderStaff();
+  if(name==='pending') renderPending();
+  if(name==='shime') renderShime();
+  if(name==='cal') renderKCal();
+}
+
+// ============================================================
+// 休み予定カレンダー（2026-12-09）
+// ・この園の「申請中」「受付済」の休みを、月のカレンダーに名前で並べる
+// ・同じ日に休む人が多い日（人数は選べる。この端末に保存）は赤っぽく表示する
+// ・申請中の名前を押すと、受付の確認画面（openAction）が開く
+// ============================================================
+const kcState = (()=>{ const n=new Date(); return {y:n.getFullYear(), m:n.getMonth()}; })();
+function kcEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function kcMove(d){ kcState.m+=d; if(kcState.m<0){kcState.m=11;kcState.y--;} if(kcState.m>11){kcState.m=0;kcState.y++;} renderKCal(); }
+function kcToday(){ const n=new Date(); kcState.y=n.getFullYear(); kcState.m=n.getMonth(); renderKCal(); }
+function kcSaveMany(){ lsSet('uq_kc_many', document.getElementById('kcMany').value); renderKCal(); }
+function kcPartLabel(r){
+  const icon = r.category==='夏期'?'☀️':r.category==='時間単位'?'⏰':r.category==='忌引'?'🕊️':'';
+  const t = String(r.type||'');
+  const part = r.category==='時間単位' ? t : t.indexOf('午前')>=0 ? '午前' : t.indexOf('午後')>=0 ? '午後' : '';
+  return (icon?icon+' ':'') + (part?'（'+part+'）':'');
+}
+function renderKCal(){
+  const grid = document.getElementById('kcGrid');
+  if(!grid) return;
+  const sel = document.getElementById('kcMany');
+  const saved = lsGet('uq_kc_many');
+  if(saved && sel.value!==saved && [...sel.options].some(o=>o.value===saved)) sel.value = saved;
+  if(!saved && sel.value==='2') sel.value = '3';
+  const many = Number(sel.value)||3;
+  const y=kcState.y, m=kcState.m;
+  document.getElementById('kcLabel').textContent = `${y}年${m+1}月`;
+  const ym = `${y}-${String(m+1).padStart(2,'0')}`;
+  const staffIds = new Set(DB.getStaff().map(s=>String(s.id)));
+  const byDay = {};
+  DB.getRequests().forEach(r=>{
+    if(r.status!=='申請中' && r.status!=='承認済') return;
+    if(staffIds.size && !staffIds.has(String(r.staffId))) return;
+    const d = parseInDate(String(r.date||'').slice(0,10));
+    if(!d || d.slice(0,7)!==ym) return;
+    (byDay[d] = byDay[d] || []).push(r);
+  });
+  const n=new Date(), today=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+  const DOW=['日','月','火','水','木','金','土'];
+  let html = DOW.map((d,i)=>`<div class="kc-dow" style="${i===0?'color:#e05a5a':i===6?'color:#4a7fd6':''}">${d}</div>`).join('');
+  const first = new Date(y,m,1).getDay(), last = new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++) html += '<div class="kc-day other"></div>';
+  for(let d=1; d<=last; d++){
+    const ds = `${ym}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(y,m,d).getDay();
+    const list = (byDay[ds]||[]).sort((a,b)=> (a.status===b.status?0:a.status==='申請中'?1:-1) || String(a.name).localeCompare(String(b.name),'ja'));
+    const people = new Set(list.map(r=>String(r.staffId))).size;
+    let cls = 'kc-day';
+    if(ds===today) cls+=' today';
+    if(people>=many) cls+=' many';
+    const chips = list.map(r=>{
+      const pend = r.status==='申請中';
+      const tip = `${r.name}　${r.type}（${stLabel(r.status)}）`;
+      return `<div class="kc-chip${pend?' pend':''}" title="${kcEsc(tip)}"${pend?` onclick="openAction('${kcEsc(r.id)}','approve')"`:''}>${kcEsc(r.name)} ${kcEsc(kcPartLabel(r))}</div>`;
+    }).join('');
+    html += `<div class="${cls}"><div class="kc-dnum"><span class="${dow===0?'sun':dow===6?'sat':''}">${d}</span>${people?`<span class="kc-cnt">${people}人</span>`:''}</div>${chips}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+// 表示上の呼び方（2026-10-14）：年次有給休暇は労働者の権利で「許可・却下」するものではないため、
+// 画面では「承認済→受付済」「却下→相談」と表示する。データ（スプレッドシート）の値は従来どおり 承認済／却下 のまま。
+function stLabel(st){ return st==='承認済' ? '受付済' : st==='却下' ? '相談' : (st||''); }
+function fmtDate(d){ const dt=new Date(d); return `${dt.getMonth()+1}/${dt.getDate()}`; }
+
+function renderPending(){
+  // 並び順：取得希望日の早い順（2026-11-18）。同じ日なら申請日時の早い順
+  //   日付は「2026/1/5」「2026-01-05」どちらで入っていても正しく並ぶよう、いったん yyyy-mm-dd にそろえて比べる
+  const _dk = v => parseInDate(String(v||'').slice(0,10)) || '9999-99-99';
+  const reqs = DB.getRequests().filter(r=>r.status==='申請中')
+    .sort((a,b)=> _dk(a.date).localeCompare(_dk(b.date)) || String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+  const cnt = reqs.length;
+  document.getElementById('topPending').textContent = `受付待ち ${cnt}件`;
+  document.getElementById('sidebarCnt').textContent = cnt;
+  const ab = document.getElementById('alertBar');
+  if(cnt>0){ ab.classList.add('show'); document.getElementById('alertText').textContent=`${cnt}件の申請が受付を待っています`; }
+  else ab.classList.remove('show');
+  const tbody = document.getElementById('pendingBody');
+  if(!reqs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty">受付待ちの申請はありません</td></tr>`; return; }
+  tbody.innerHTML = reqs.map(r=>{
+    const s = DB.getStaffById(r.staffId);
+    // 同じ日に別の休み（申請中・受付済）があれば注意を出す（2026-11-16）
+    const clash = dayClashOf(r);
+    const clashHtml = clash ? `<div style="font-size:13px;color:var(--red);font-weight:600;margin-top:3px">⚠️ 同じ日に${_reCatName(clash.category||'有給')}（${clash.type}・${stLabel(clash.status)}）あり</div>` : '';
+    return `
+    <tr>
+      <td style="font-weight:500">${r.name}</td>
+      <td>${r.date}</td>
+      <td>${r.category==='忌引'?'<span class="sbadge" style="background:#eceff1;color:#455a64;font-size:12px">🕊️ 忌引</span> ':''}${r.type}（${r.days}日）${clashHtml}</td>
+      <td style="font-size:14px">${s&&s.grantDate?s.grantDate:'—'}</td>
+      <td style="font-size:14px;color:var(--tm)">${r.createdAt}</td>
+      <td style="font-size:14px;color:var(--ts)">${r.memo||'—'}</td>
+      <td><div class="action-row">
+        <button class="abtn abtn-ok" onclick="directApprove('${r.id}', this)">✓ 受付</button>
+        <button class="abtn abtn-ng" onclick="openAction('${r.id}','reject')">💬 相談</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAll(){
+  const q=(document.getElementById('histSearch').value||'').toLowerCase();
+  const st=document.getElementById('histStatus').value;
+  const reqs=DB.getRequests().filter(r=>{
+    if(q && !r.name.includes(q)) return false;
+    if(st && r.status!==st) return false;
+    return true;
+  });
+  const tbody=document.getElementById('allBody');
+  if(!reqs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty">該当する申請がありません</td></tr>`; return; }
+  tbody.innerHTML=reqs.map(r=>{
+    const cls=r.status==='承認済'?'s-ok':r.status==='却下'?'s-sodan':'s-pend';
+    const catB2 = r.category==='夏期'?'<span class="sbadge" style="background:#fff0f7;color:#ff69b4;font-size:12px">☀️</span> ':r.category==='時間単位'?'<span class="sbadge" style="background:#eef3ff;color:#4169e1;font-size:12px">⏰ 時間休</span> ':r.category==='忌引'?'<span class="sbadge" style="background:#eceff1;color:#455a64;font-size:12px">🕊️ 忌引</span> ':''; return `<tr><td style="font-weight:500">${r.name}</td><td>${r.date}</td><td>${catB2}${r.type}（${r.days}日）</td><td style="font-size:14px;color:var(--tm)">${r.createdAt}</td><td style="font-size:14px">${r.approver||'—'}</td><td><span class="sbadge ${cls}">${stLabel(r.status)}</span>${r.status==='却下'&&r.rejectedReason?`<div style="font-size:13px;color:var(--ts);margin-top:3px">${r.rejectedReason}</div>`:''}</td><td><button class="abtn abtn-ok" style="white-space:nowrap" onclick="openReqEdit('${r.id}')">✏️ 日付・種別</button></td></tr>`;
+  }).join('');
+}
+
+function renderStaff(){
+  const staff=DB.getStaff();
+  const tbody=document.getElementById('staffBody');
+  if(!staff.length){
+    tbody.innerHTML=`<tr><td colspan="11" class="empty">${_staffLoaded?'この園の職員が登録されていません（職員マスタの園名をご確認ください）':'読み込み中...'}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML=staff.map(s=>{
+    const remain=DB.getRemain(s);
+    const done=DB.getObligDone(s);
+    const rc=remain<=3?'color:var(--red)':remain<=7?'color:var(--warn)':'';
+    const sr=DB.getSummerRemain(s);
+    const isPart = s.type==='パート';
+    const isIku = String(s.status||'').indexOf('育休')>=0;
+    // 時間休の残り：時間で表示し、日数をカッコで添える（例：38時間（4.75日））。有休の残日数は超えない
+    const hourCell = isPart ? '<span style="font-size:13px;color:var(--tm)">対象外</span>' : `<span style="white-space:nowrap">${DB.fmtHourLeave(s)}</span>`;
+    const ikuBadge = isIku ? ' <span class="sbadge" style="background:#fce4ec;color:#c2185b">育休中</span>' : '';
+    const yet = !s.grantDate && s.nextGrantDate;   // 名簿の黄色：これから付与する方
+    const summerBadge=(isIku && !(s.summerTotal>0))?'<span class="sbadge" style="background:#fce4ec;color:#c2185b">育休中</span>':s.summerTotal>0?(sr===0?'<span class="sbadge s-ok">✓ 取得完了</span>':`<span class="sbadge" style="background:#fff0f7;color:#ff69b4">${sr}日残</span>`):'<span style="font-size:13px;color:var(--tm)">対象外</span>';
+    return `<tr>
+      <td style="font-weight:500">${s.name}${ikuBadge}</td>
+      <td><span class="sbadge s-gray">${s.type}</span></td>
+      <td>${s.grant}日</td>
+      <td>${s.carry}日</td>
+      <td>${s.used}日</td>
+      <td style="font-weight:600;${rc}">${remain}日</td>
+      <td style="font-size:14px">${yet ? `<span style="background:#fff59d;border-radius:4px;padding:1px 5px">次回 ${s.nextGrantDate}${s.nextGrant?`（${s.nextGrant}日）`:''}</span>` : (s.grantDate||'—')}</td>
+      <td>${summerBadge}</td>
+      <td>${hourCell}</td>
+      <td><span class="sbadge ${done?'s-ok':'s-pend'}">${done?'✓ 達成':'未達成'}</span></td>
+      <td><button class="abtn abtn-ok" style="white-space:nowrap" onclick="openStaffEdit('${s.id}')">✏️ 編集</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// 職員の残日数 編集（2026-10-06追加・全園共通）
+// ============================================================
+const SE_NUM = ['grant','carry','used','summerTotal','summerUsed','hourLeaveGrant','hourLeaveUsed','nextGrant','dailyHours'];
+const SE_DATE = ['grantDate','nextGrantDate'];
+let _seId = null;
+// 日付の入力：「2026/10/1」「2026-10-01」「20261001」のどれでも受け付ける
+// 戻り値：'yyyy-mm-dd'（正しい日付）／''（空欄）／null（日付として正しくない）
+function parseInDate(v){
+  const t = String(v||'').trim().replace(/[０-９]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[．.年月]/g,'/').replace(/日/g,'');
+  if(!t) return '';
+  let m = t.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/) || t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if(!m) return null;
+  const y=+m[1], mo=+m[2], d=+m[3];
+  const dt = new Date(y, mo-1, d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==mo-1 || dt.getDate()!==d || y<2000 || y>2100) return null;
+  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+// 画面表示用：'2026/10/1'
+function showDate(v){
+  const iso = parseInDate(String(v||'').slice(0,10));
+  if(!iso) return '';
+  const [y,mo,d] = iso.split('-');
+  return `${+y}/${+mo}/${+d}`;
+}
+// 📅ボタン：ボタンに重ねた透明のカレンダー入力（.dt-native）で日付を選び、隣の入力欄に入れる
+//   ・開く前に、入力欄の今の日付をカレンダーにセットする
+//   ・パソコンのChrome/Edgeは showPicker() で確実に開く。スマホはタップでそのまま開く
+document.addEventListener('pointerdown', e=>{
+  const pk = e.target && e.target.closest ? e.target.closest('.dt-native') : null;
+  if(!pk) return;
+  const el = document.getElementById(pk.dataset.for);
+  pk.value = (el && parseInDate(el.value)) || '';
+}, true);
+document.addEventListener('click', e=>{
+  const pk = e.target && e.target.closest ? e.target.closest('.dt-native') : null;
+  if(!pk) return;
+  e.stopPropagation();
+  if(typeof pk.showPicker === 'function'){
+    try{ e.preventDefault(); pk.showPicker(); }catch(err){ /* 開けない環境では標準の動きに任せる */ }
+  }
+}, true);
+document.addEventListener('change', e=>{
+  const pk = e.target;
+  if(!pk || !pk.classList || !pk.classList.contains('dt-native') || !pk.value) return;
+  const el = document.getElementById(pk.dataset.for);
+  if(!el) return;
+  el.value = showDate(pk.value);
+  el.classList.remove('dt-err');
+  el.dispatchEvent(new Event('input', {bubbles:true}));
+}, true);
+function openStaffEdit(id){
+  const s = DB.getStaff().find(x=>x.id===id);
+  if(!s) return;
+  _seId = id;
+  document.getElementById('seTitle').textContent = `${s.name} さんの編集`;
+  document.getElementById('se_type').value = s.type || '正規';
+  document.getElementById('se_status').value = s.status || '';
+  SE_NUM.forEach(k=>{
+    let v = s[k];
+    if(k==='hourLeaveGrant' && (v===undefined||v===null||v==='')) v = (s.type==='パート') ? 0 : 5;
+    if(k==='dailyHours' && !(Number(v)>0)) v = 8;   // 空欄は8時間
+    document.getElementById('se_'+k).value = (v===undefined||v===null||v==='') ? 0 : Number(v)||0;
+  });
+  SE_DATE.forEach(k=>{ const el=document.getElementById('se_'+k); el.value = showDate(s[k]); el.classList.remove('dt-err'); });
+  renderStaffTaken(s);
+  updateStaffEditPreview();
+  document.getElementById('staffEditModal').classList.add('open');
+}
+// 編集画面に、その職員の取得日（承認済み・申請中）を日付順で表示する
+function renderStaffTaken(s){
+  const box = document.getElementById('seTaken');
+  const list = DB.getRequests().filter(r=>r.staffId===s.id && (r.status==='承認済' || r.status==='申請中'))
+    .sort((a,b)=> String(a.date).localeCompare(String(b.date)));
+  if(!list.length){
+    box.innerHTML = '<div style="color:var(--tm);padding:6px 0">アプリからの取得はまだありません</div>';
+    return;
+  }
+  const sum = {有給:0, 夏期:0, 時間単位:0, 忌引:0};
+  list.filter(r=>r.status==='承認済').forEach(r=>{ const c = r.category||'有給'; sum[c] = Math.round(((sum[c]||0) + (Number(r.days)||0))*1000)/1000; });
+  const catLabel = c => c==='夏期' ? '☀️ 夏期' : c==='時間単位' ? '⏰ 時間休' : c==='忌引' ? '🕊️ 忌引' : '📋 有給';
+  box.innerHTML = `<div class="sum">受付済みの合計：有給 ${sum['有給']}日 ／ 夏期 ${sum['夏期']}日 ／ 時間休 ${sum['時間単位']}日${sum['忌引']?` ／ 忌引 ${sum['忌引']}日`:''}</div>`
+    + '<table>' + list.map(r=>`<tr>
+        <td style="white-space:nowrap;font-weight:600">${showDate(r.date)||r.date}</td>
+        <td>${catLabel(r.category)}</td>
+        <td>${r.type}（${r.days}日）</td>
+        <td><span class="sbadge ${r.status==='承認済'?'s-ok':'s-pend'}">${stLabel(r.status)}</span></td>
+        <td style="text-align:right"><button class="re-btn" onclick="openReqEdit('${r.id}')">変更</button></td>
+      </tr>`).join('') + '</table>';
+}
+function closeStaffEdit(){ document.getElementById('staffEditModal').classList.remove('open'); _seId=null; }
+function _seCollect(){
+  const d = { type: document.getElementById('se_type').value, status: document.getElementById('se_status').value.trim() };
+  SE_NUM.forEach(k=>{ d[k] = Number(document.getElementById('se_'+k).value)||0; });
+  if(!(d.dailyHours>0)) d.dailyHours = 8;
+  SE_DATE.forEach(k=>{ d[k] = parseInDate(document.getElementById('se_'+k).value); });
+  return d;
+}
+function updateStaffEditPreview(){
+  const d = _seCollect();
+  const remain = Math.round((d.grant + d.carry - d.used)*1000)/1000;
+  const sr = Math.max(0, d.summerTotal - d.summerUsed);
+  const hr = d.type==='パート' ? '対象外' : DB.fmtHourLeave(d);
+  document.getElementById('sePreview').innerHTML =
+    `保存後の表示：<b>有給残 ${remain}日</b>　／　夏期 ${sr}日残　／　時間休 ${hr}`
+    + (remain<0 ? '<div style="color:var(--red);margin-top:4px">⚠️ 有給残がマイナスです。数値をご確認ください。</div>' : '');
+}
+document.addEventListener('input', e=>{ if(e.target && String(e.target.id||'').indexOf('se_')===0) updateStaffEditPreview(); });
+document.addEventListener('change', e=>{ if(e.target && String(e.target.id||'').indexOf('se_')===0) updateStaffEditPreview(); });
+async function saveStaffEdit(){
+  if(!_seId) return;
+  const d = _seCollect();
+  const s = DB.getStaff().find(x=>x.id===_seId);
+  if(!s) return;
+  const bad = SE_DATE.filter(k=>d[k]===null);
+  SE_DATE.forEach(k=>document.getElementById('se_'+k).classList.toggle('dt-err', d[k]===null));
+  if(bad.length){ alert('日付の形が正しくありません。\n「2026/10/1」のように入力するか、📅ボタンから選んでください。'); return; }
+  if(!confirm(`${s.name} さんの内容を保存します。よろしいですか？`)) return;
+  const btn = document.getElementById('seSaveBtn');
+  btn.disabled = true; btn.textContent = '保存中...';
+  const r = await DEMO_API.updateStaff(_seId, d, getApprover());
+  btn.disabled = false; btn.textContent = '保存';
+  if(!r || !r.ok){
+    const msg = (r && r.error) ? r.error : '通信に失敗しました';
+    alert('保存できませんでした。\n' + (String(msg).indexOf('Unknown action')>=0 ? 'サーバー（GAS）側の更新がまだ済んでいません。本部にご連絡ください。' : msg));
+    return;
+  }
+  // 画面にすぐ反映（次回の自動同期でスプレッドシートの値に揃う）
+  const staff = DB.getStaff();
+  const t = staff.find(x=>x.id===_seId);
+  if(t){ Object.assign(t, d); DB.saveStaff(staff); }
+  closeStaffEdit();
+  renderStaff();
+  syncDemo();
+}
+
+// ============================================================
+// 申請の取得日・種別を変更（取得日：2026-10-06追加／種別：2026-11-12追加・全園共通）
+// ============================================================
+let _reId = null;
+// 申請の種別から、選択肢の値（カテゴリ|種別）を作る
+function _reKindOf(r){
+  const c = r.category || '有給';
+  if(c==='夏期') return '夏期|全日（夏季）';
+  if(c==='時間単位') return '時間単位|';
+  if(c==='忌引') return '忌引|全日（忌引）';
+  const t = String(r.type||'');
+  if(t.indexOf('午前')>=0) return '有給|午前半休';
+  if(t.indexOf('午後')>=0) return '有給|午後半休';
+  return '有給|全日';
+}
+function _reStaff(r){ return DB.getStaff().find(x=>x.id===r.staffId) || {}; }
+function _reHpd(s){ return Number(s.dailyHours)>0 ? Number(s.dailyHours) : 8; }
+// 画面の選択から、保存する カテゴリ・種別・日数 を作る
+function _reCollectKind(r){
+  const [cat, t] = document.getElementById('re_kind').value.split('|');
+  if(cat==='時間単位'){
+    const h = Math.round(Number(document.getElementById('re_hours').value));
+    if(!(h>=1 && h<=12)) return null;
+    return { category:'時間単位', type: h+'時間', days: Math.round(h / _reHpd(_reStaff(r)) * 1000) / 1000 };
+  }
+  if(cat==='夏期') return { category:'夏期', type:'全日（夏季）', days:1 };
+  if(cat==='忌引') return { category:'忌引', type:'全日（忌引）', days:1 };
+  return { category:'有給', type:t, days: t==='全日' ? 1 : 0.5 };
+}
+const _reCatName = c => c==='夏期' ? '夏期休暇' : c==='時間単位' ? '時間休' : c==='忌引' ? '忌引休暇' : '有給';
+function _reSameKind(r, k){
+  return (r.category||'有給')===k.category && String(r.type)===String(k.type) && Math.abs((Number(r.days)||0)-k.days)<0.0005;
+}
+function updateReqEditPreview(){
+  const r = DB.getRequests().find(x=>x.id===_reId);
+  if(!r) return;
+  const isHour = document.getElementById('re_kind').value.indexOf('時間単位')===0;
+  document.getElementById('re_hoursWrap').classList.toggle('show', isHour);
+  const k = _reCollectKind(r);
+  const note = document.getElementById('re_note');
+  if(!k){ note.innerHTML = '<span style="color:var(--red)">時間は1〜12の数字で入れてください</span>'; return; }
+  if(_reSameKind(r, k)){ note.textContent = '種別は今のままです'; return; }
+  let html = `変更後：<b>${_reCatName(k.category)}（${k.type}・${k.days}日）</b>`;
+  if(r.status==='承認済'){
+    // 忌引は特別休暇のため、取得済みの日数は持たない（2026-12-02）
+    const oc = r.category||'有給';
+    if(oc==='忌引' && k.category!=='忌引') html += `<br>受付済のため、${_reCatName(k.category)}の取得済みを ${k.days}日 増やします。`;
+    else if(oc!=='忌引' && k.category==='忌引') html += `<br>受付済のため、${_reCatName(oc)}の取得済みを ${Number(r.days)||0}日 減らします（忌引は有給の残日数から引きません）。`;
+    else if(oc!=='忌引') html += `<br>受付済のため、${_reCatName(oc)}の取得済みを ${Number(r.days)||0}日 減らし、${_reCatName(k.category)}の取得済みを ${k.days}日 増やします。`;
+    const s = _reStaff(r);
+    if(k.category==='夏期'){
+      const sr = (Number(s.summerTotal)||0) - (Number(s.summerUsed)||0) + ((r.category==='夏期') ? (Number(r.days)||0) : 0);
+      if(sr < k.days) html += `<br><span style="color:var(--red)">⚠️ 夏期休暇の残りが足りません（残り ${sr}日）。このまま保存すると夏期がマイナスになります。</span>`;
+    }
+    if(k.category==='時間単位' && s.type==='パート') html += `<br><span style="color:var(--red)">⚠️ パートの方は時間休の対象外です。</span>`;
+  }
+  if(k.category==='忌引' && String(_reStaff(r).type||'').indexOf('パート')>=0) html += `<br><span style="color:var(--red)">⚠️ パートの方は忌引休暇（特別休暇）の対象外です。</span>`;
+  note.innerHTML = html;
+}
+function openReqEdit(id){
+  const r = DB.getRequests().find(x=>x.id===id);
+  if(!r) return;
+  _reId = id;
+  document.getElementById('reInfo').innerHTML =
+    `<div class="modal-row"><span class="modal-key">氏名</span><span class="modal-val">${r.name}</span></div>`+
+    `<div class="modal-row"><span class="modal-key">現在の取得日</span><span class="modal-val">${showDate(r.date)||r.date}</span></div>`+
+    `<div class="modal-row"><span class="modal-key">現在の種別</span><span class="modal-val">${_reCatName(r.category||'有給')}（${r.type}・${r.days}日）</span></div>`+
+    `<div class="modal-row"><span class="modal-key">状態</span><span class="modal-val">${stLabel(r.status)}</span></div>`;
+  const el = document.getElementById('re_date');
+  el.value = showDate(r.date); el.classList.remove('dt-err');
+  document.getElementById('re_kind').value = _reKindOf(r);
+  const m = String(r.type||'').match(/(\d+(?:\.\d+)?)\s*時間/);
+  document.getElementById('re_hours').value = m ? m[1] : 1;
+  updateReqEditPreview();
+  document.getElementById('reqEditModal').classList.add('open');
+}
+function closeReqEdit(){ document.getElementById('reqEditModal').classList.remove('open'); _reId=null; }
+async function saveReqEdit(){
+  if(!_reId) return;
+  const r = DB.getRequests().find(x=>x.id===_reId);
+  if(!r) return;
+  const el = document.getElementById('re_date');
+  const iso = parseInDate(el.value);
+  if(!iso){ el.classList.add('dt-err'); alert('日付の形が正しくありません。\n「2026/10/6」のように入力するか、📅ボタンから選んでください。'); return; }
+  const k = _reCollectKind(r);
+  if(!k){ alert('時間休の時間は、1〜12の数字で入れてください。'); return; }
+  const dateChanged = parseInDate(String(r.date).slice(0,10))!==iso;
+  const kindChanged = !_reSameKind(r, k);
+  if(!dateChanged && !kindChanged){ closeReqEdit(); return; }
+  const lines = [];
+  if(dateChanged) lines.push(`取得日：${showDate(r.date)||r.date} → ${showDate(iso)}`);
+  if(kindChanged) lines.push(`種別：${_reCatName(r.category||'有給')}（${r.type}） → ${_reCatName(k.category)}（${k.type}）`);
+  if(!confirm(`${r.name} さんの申請を変更します。よろしいですか？\n\n${lines.join('\n')}`)) return;
+  const btn = document.getElementById('reSaveBtn');
+  btn.disabled = true; btn.textContent = '保存中...';
+  const fail = res => {
+    const msg = (res && res.error) ? res.error : '通信に失敗しました';
+    alert('保存できませんでした。\n' + (String(msg).indexOf('Unknown action')>=0 ? 'サーバー（GAS）側の更新がまだ済んでいません。本部にご連絡ください。' : msg));
+  };
+  const reqs = DB.getRequests();
+  const t = reqs.find(x=>x.id===_reId);
+  if(dateChanged){
+    const res = await DEMO_API.updateRequestDate(_reId, iso, getApprover());
+    if(!res || !res.ok){ btn.disabled = false; btn.textContent = '保存'; fail(res); return; }
+    if(t){ t.date = iso; DB.saveRequests(reqs); }
+  }
+  if(kindChanged){
+    const res = await DEMO_API.updateRequestType(_reId, k.category, k.type, k.days, getApprover());
+    if(!res || !res.ok){
+      btn.disabled = false; btn.textContent = '保存';
+      if(dateChanged) alert('取得日の変更は保存しましたが、種別は変更できませんでした。');
+      fail(res); syncDemo(); return;
+    }
+    if(t){ t.category = k.category; t.type = k.type; t.days = k.days; DB.saveRequests(reqs); }
+  }
+  btn.disabled = false; btn.textContent = '保存';
+  const staffOpen = _seId;
+  closeReqEdit();
+  renderAll(); renderPending();
+  await syncDemo();
+  // 残日数の編集画面から開いていたときは、一覧と数字を最新に戻す
+  if(staffOpen && document.getElementById('staffEditModal').classList.contains('open')){
+    openStaffEdit(staffOpen);
+  }
+}
+
+// 承認ボタンは確認画面を挟まず即実行する（却下は openAction のモーダルを使用）
+// デモ専用GASにも反映し、職員側の画面にも承認結果が届くようにする
+async function directApprove(reqId, btn){
+  if(btn) btn.disabled = true;
+  const approver = getApprover();
+  const req = DB.getRequests().find(r=>r.id===reqId);
+  const clash = req && dayClashOf(req, true);
+  if(clash){ if(btn) btn.disabled = false; alert(dayClashMsg(req, clash)); return; }
+  DB.approveRequest(reqId, approver);
+  refreshAll();
+  const res = await DEMO_API.approveRequest(reqId, approver);
+  if(res && res.conflict) alert('受付できませんでした。\n' + res.error);
+  uqLogPost();
+  syncDemo();
+}
+
+// ------------------------------------------------------------
+// 同じ職員・同じ日の休みの重なり（2026-11-16）
+//  有給と夏期休暇が同じ日に両方取れてしまう不具合の対策。GAS（v3.7）でも同じチェックをしている
+//  全日どうし・全日と半休・同じ半休はNG／午前半休＋午後半休、半休＋時間休（合わせて1日以内）はOK
+//  onlyApproved=true なら受付済の休みとだけ比べる（受付するとき）
+// ------------------------------------------------------------
+function dayClashOf(req, onlyApproved){
+  const isFull = x => String(x||'').indexOf('全日')===0;
+  const half = x => String(x||'').indexOf('午前')>=0 ? '午前' : String(x||'').indexOf('午後')>=0 ? '午後' : '';
+  let total = Number(req.days)||0;
+  for(const r of DB.getRequests()){
+    if(r.id===req.id && r.date===req.date && r.createdAt===req.createdAt) continue;
+    if(String(r.staffId)!==String(req.staffId) || r.date!==req.date) continue;
+    if(onlyApproved ? r.status!=='承認済' : (r.status!=='申請中' && r.status!=='承認済')) continue;
+    if(isFull(req.type) || isFull(r.type)) return r;
+    if(half(req.type) && half(req.type)===half(r.type)) return r;
+    total += Number(r.days)||0;
+    if(total > 1.0005) return r;
+  }
+  return null;
+}
+function dayClashMsg(req, clash){
+  return `${req.name} さんは ${req.date} にすでに ${_reCatName(clash.category||'有給')}（${clash.type}）を受付済です。\n同じ日に重ねて休みは取れないため、この申請は受付できません。\n\n間違いの申請であれば「相談」で戻してください。`;
+}
+
+function openAction(reqId, action){
+  currentReqId=reqId; currentAction=action;
+  const req=DB.getRequests().find(r=>r.id===reqId);
+  if(!req) return;
+  const modal=document.getElementById('actionModal');
+  document.getElementById('modalTitle').textContent=action==='approve'?'✓ 受付の確認':'💬 相談する';
+  document.getElementById('modalBody').innerHTML=`
+    <div class="modal-row"><span class="modal-key">申請者</span><span class="modal-val">${req.name}</span></div>
+    <div class="modal-row"><span class="modal-key">取得希望日</span><span class="modal-val">${req.date}</span></div>
+    <div class="modal-row"><span class="modal-key">種別</span><span class="modal-val">${req.type}（${req.days}日消化）</span></div>
+    <div class="modal-row"><span class="modal-key">メモ</span><span class="modal-val">${req.memo||'なし'}</span></div>
+    ${action==='reject'?'<div class="modal-label">職員さんへの相談内容</div><textarea class="modal-input" id="rejectReason" rows="3" placeholder="例：この日は行事と重なり人手が足りません。〇日など別の日にできないかご相談させてください。"></textarea><div style="font-size:13px;color:var(--tm);margin-top:6px">※ 有給休暇は職員の権利です。別の日をお願いできるのは、休まれると園の運営が成り立たない場合に限られます。「忙しいから」だけの理由ではお願いできません。</div>':''}
+  `;
+  document.getElementById('modalBtns').innerHTML=`
+    <button class="modal-btn modal-btn-cancel" onclick="document.getElementById('actionModal').classList.remove('open')">キャンセル</button>
+    <button class="modal-btn ${action==='approve'?'modal-btn-ok':'modal-btn-ng'}" onclick="execAction()">${action==='approve'?'受付する':'相談として送る'}</button>
+  `;
+  modal.classList.add('open');
+}
+
+// デモ専用GASにも反映し、職員側の画面にも承認・却下結果が届くようにする
+async function execAction(){
+  const approver=getApprover();
+  const reason = currentAction==='reject' ? (document.getElementById('rejectReason')?.value||'') : '';
+  document.querySelectorAll('#modalBtns button').forEach(b=>b.disabled=true);
+
+  if(currentAction==='approve'){
+    const req = DB.getRequests().find(r=>r.id===currentReqId);
+    const clash = req && dayClashOf(req, true);
+    if(clash){
+      document.querySelectorAll('#modalBtns button').forEach(b=>b.disabled=false);
+      alert(dayClashMsg(req, clash)); return;
+    }
+  }
+  if(currentAction==='approve') DB.approveRequest(currentReqId, approver);
+  else DB.rejectRequest(currentReqId, approver, reason);
+
+  document.getElementById('actionModal').classList.remove('open');
+  refreshAll();
+
+  if(currentAction==='approve'){
+    const res = await DEMO_API.approveRequest(currentReqId, approver);
+    if(res && res.conflict) alert('受付できませんでした。\n' + res.error);
+  }
+  else await DEMO_API.rejectRequest(currentReqId, approver, reason);
+  uqLogPost();
+  syncDemo();
+}
+// 利用状況：園長が有給の申請を受付・相談した（2026-10-21）
+function uqLogPost(){ try{ if(window.ShiodomeLog) ShiodomeLog.post('園長', '有給チェッカー', MY_GARDEN); }catch(e){} }
+
+function refreshAll(){
+  renderPending();
+  renderAll();
+  renderStaff();
+  if(document.getElementById('page-shime').classList.contains('active')) renderShime();
+  if(document.getElementById('page-cal').classList.contains('active')) renderKCal();
+}
+
+// ============================================================
+// 月次締め出力（2026-10-14追加・全園共通）
+// ・締め月と締め日を選ぶと、その期間（例：15日締めの10月分＝9/16〜10/15）の取得を職員ごとに集計する
+// ・集計は承認済みのみ。申請中は明細に「申請中」として載せる（却下は載せない）
+// ・Excel出力は ExcelJS（cdnjs）をボタンを押したときだけ読み込む。フォントはＭＳ ゴシック・12pt以上
+// ・締め日の選択はこの端末に保存する
+// ============================================================
+const SHIME_DAY_KEY = 'uq_shime_day_' + GARDEN_KEY;
+const DOW_JP = ['日','月','火','水','木','金','土'];
+function _iso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function _r3(n){ return Math.round((Number(n)||0)*1000)/1000; }
+function getShimeDay(){ const v = Number(document.getElementById('shimeDay').value); return isNaN(v) ? 15 : v; }
+// 締め月（y年m月, mは1〜12）と締め日から期間を返す。締め日0＝末日締め
+function shimePeriod(y, m, day){
+  if(day===0) return { from: new Date(y, m-1, 1), to: new Date(y, m, 0) };
+  return { from: new Date(y, m-2, day+1), to: new Date(y, m-1, day) };
+}
+// 今日が含まれる締め月
+function currentShimeMonth(day){
+  const t = new Date(); t.setHours(0,0,0,0);
+  let y = t.getFullYear(), m = t.getMonth()+1;
+  if(day!==0 && t.getDate() > day){ m++; if(m>12){ m=1; y++; } }
+  return {y, m};
+}
+function initShime(){
+  const daySel = document.getElementById('shimeDay');
+  const saved = lsGet(SHIME_DAY_KEY);
+  if(saved!==null && saved!==undefined && daySel.querySelector(`option[value="${saved}"]`)) daySel.value = saved;
+  buildShimeMonths();
+}
+function buildShimeMonths(){
+  const sel = document.getElementById('shimeMonth');
+  const prev = sel.value;
+  const cur = currentShimeMonth(getShimeDay());
+  const opts = [];
+  for(let i=-12;i<=1;i++){
+    let y = cur.y, m = cur.m + i;
+    while(m<1){ m+=12; y--; } while(m>12){ m-=12; y++; }
+    opts.push({v:`${y}-${m}`, label:`${y}年${m}月分${i===0?'（今回）':''}`});
+  }
+  sel.innerHTML = opts.reverse().map(o=>`<option value="${o.v}">${o.label}</option>`).join('');
+  sel.value = (prev && opts.some(o=>o.v===prev)) ? prev : `${cur.y}-${cur.m}`;
+}
+function onShimeDayChange(){
+  lsSet(SHIME_DAY_KEY, String(getShimeDay()));
+  buildShimeMonths();
+  renderShime();
+}
+// 画面表示とExcel出力で共通の集計
+function calcShime(){
+  const [y, m] = document.getElementById('shimeMonth').value.split('-').map(Number);
+  const day = getShimeDay();
+  const p = shimePeriod(y, m, day);
+  const fromS = _iso(p.from), toS = _iso(p.to);
+  const inPeriod = r => { const d = parseInDate(String(r.date||'').slice(0,10)); return d && d>=fromS && d<=toS; };
+  const reqs = DB.getRequests().filter(r => (r.status==='承認済' || r.status==='申請中') && inPeriod(r))
+    .sort((a,b)=> String(a.date).localeCompare(String(b.date)));
+  const staff = DB.getStaff();
+  const rows = staff.map(s=>{
+    const mine = reqs.filter(r=>r.staffId===s.id);
+    const ok = mine.filter(r=>r.status==='承認済');
+    const sumCat = c => _r3(ok.filter(r=>(r.category||'有給')===c).reduce((a,r)=>a+(Number(r.days)||0),0));
+    const yu = sumCat('有給'), hr = sumCat('時間単位'), su = sumCat('夏期'), kb = sumCat('忌引');
+    // 時間休の時間数は申請の「N時間」から数える（1日の所定時間に関係なく正しい時間になる）
+    const hpd = Number(s.dailyHours)>0 ? Number(s.dailyHours) : 8;
+    const hrH = _r3(ok.filter(r=>r.category==='時間単位').reduce((a,r)=>{
+      const m = String(r.type||'').match(/(\d+(?:\.\d+)?)\s*時間/);
+      return a + (m ? Number(m[1]) : (Number(r.days)||0)*hpd);
+    },0));
+    const dates = ok.map(r=>{
+      const d = parseInDate(String(r.date).slice(0,10));
+      const [,mm,dd] = d.split('-');
+      const tag = r.category==='時間単位' ? `(${r.type})` : r.category==='夏期' ? '(夏)' : r.category==='忌引' ? '(忌)' : r.type==='全日' ? '' : r.type.indexOf('午前')>=0 ? '(前半)' : r.type.indexOf('午後')>=0 ? '(後半)' : '';
+      return `${+mm}/${+dd}${tag}`;
+    });
+    return { s, yu, hrHours: hrH, hrDays: hr, su, kb, total: _r3(yu+hr+su+kb), dates, pending: mine.filter(r=>r.status==='申請中').length };
+  });
+  return { y, m, day, from: p.from, to: p.to, fromS, toS, reqs, rows };
+}
+function fmtJp(d){ return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${DOW_JP[d.getDay()]}）`; }
+function renderShime(){
+  if(!document.getElementById('shimeMonth').options.length) initShime();
+  const c = calcShime();
+  document.getElementById('shimePeriod').innerHTML = `対象期間：<b>${fmtJp(c.from)} 〜 ${fmtJp(c.to)}</b>`;
+  const pend = c.reqs.filter(r=>r.status==='申請中').length;
+  const w = document.getElementById('shimeWarn');
+  if(pend){ w.style.display='block'; w.textContent = `⚠️ この期間に受付待ちの申請が${pend}件あります。締めの前に「受付待ち」から受付・相談を済ませてください（申請中は集計に入りません）。`; }
+  else w.style.display='none';
+  const tbody = document.getElementById('shimeBody');
+  if(!c.rows.length){ tbody.innerHTML = `<tr><td colspan="10" class="empty">${_staffLoaded?'この園の職員が登録されていません':'読み込み中...'}</td></tr>`; return; }
+  const z = v => v ? v : '<span style="color:var(--tm)">0</span>';
+  tbody.innerHTML = c.rows.map(x=>`<tr>
+    <td style="font-weight:500">${x.s.name}${x.pending?` <span class="sbadge s-pend">申請中${x.pending}</span>`:''}</td>
+    <td><span class="sbadge s-gray">${x.s.type}</span></td>
+    <td class="num">${z(x.yu)}</td>
+    <td class="num">${x.s.type==='パート'?'<span style="font-size:13px;color:var(--tm)">対象外</span>':z(x.hrHours)}</td>
+    <td class="num">${z(x.su)}</td>
+    <td class="num">${z(x.kb)}</td>
+    <td class="num" style="font-weight:600">${z(x.total)}</td>
+    <td style="font-size:14px;color:var(--ts)">${x.dates.join('、')||'—'}</td>
+    <td class="num">${DB.getRemain(x.s)}日</td>
+    <td><span class="sbadge ${DB.getObligDone(x.s)?'s-ok':'s-pend'}">${DB.getObligDone(x.s)?'✓ 達成':'未達成'}</span></td>
+  </tr>`).join('');
+}
+function loadExcelJS(){
+  if(window.ExcelJS) return Promise.resolve();
+  return new Promise((res, rej)=>{
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+    sc.onload = ()=> window.ExcelJS ? res() : rej(new Error('ExcelJS not found'));
+    sc.onerror = ()=> rej(new Error('ExcelJSを読み込めませんでした'));
+    document.head.appendChild(sc);
+  });
+}
+// Excelファイル（ブック）を作る。ブラウザ・テストの両方で使えるよう ExcelJS を引数で受け取る
+function buildShimeWorkbook(XL, c, gardenName, hojin){
+  const FONT = 'ＭＳ ゴシック';
+  const wb = new XL.Workbook();
+  wb.creator = 'UQチェッカー';
+  const thin = {style:'thin', color:{argb:'FF999999'}};
+  const border = {top:thin, left:thin, bottom:thin, right:thin};
+  const headFill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFE8EEFB'}};
+  const periodTxt = `対象期間：${fmtJp(c.from)} 〜 ${fmtJp(c.to)}（${c.day===0?'末日':c.day+'日'}締め）`;
+  const outTxt = `出力日時：${(()=>{const n=new Date();return `${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`})()}`;
+  function setup(ws, title, headers, widths){
+    ws.pageSetup = { paperSize:9, orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0,
+      margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.3,footer:0.3} };
+    ws.headerFooter = { oddFooter: '&C&"ＭＳ ゴシック"&12&P / &N' };
+    ws.columns = widths.map(w=>({width:w}));
+    ws.addRow([title]); ws.getRow(1).font = {name:FONT, size:16, bold:true};
+    ws.addRow([`${hojin}　${gardenName}`]); ws.getRow(2).font = {name:FONT, size:12};
+    ws.addRow([periodTxt]); ws.getRow(3).font = {name:FONT, size:12, bold:true};
+    ws.addRow([outTxt]); ws.getRow(4).font = {name:FONT, size:12};
+    ws.addRow([]);
+    const hr = ws.addRow(headers);
+    hr.eachCell(cell=>{ cell.font={name:FONT,size:12,bold:true}; cell.fill=headFill; cell.border=border;
+      cell.alignment={vertical:'middle',horizontal:'center',wrapText:true}; });
+    hr.height = 36;
+    ws.views = [{state:'frozen', ySplit:6}];
+    ws.pageSetup.printTitlesRow = '6:6';
+  }
+  function styleBody(row, numCols){
+    row.eachCell({includeEmpty:true}, (cell, col)=>{
+      cell.font = {name:FONT, size:12}; cell.border = border;
+      cell.alignment = {vertical:'middle', horizontal: numCols.includes(col)?'right':'left', wrapText: !numCols.includes(col)};
+    });
+  }
+  // シート1：職員別集計
+  const ws1 = wb.addWorksheet('職員別集計');
+  setup(ws1, `有給休暇 月次締め一覧（${c.y}年${c.m}月分）`,
+    ['氏名','雇用形態','有給\n（日）','時間休\n（時間）','夏期\n（日）','忌引\n（日）','期間計\n（日）','取得日','有給残\n（出力時点）','5日義務','申請中\n（件）'],
+    [18,10,9,10,9,9,9,40,15,10,9]);
+  const tot = {yu:0, hr:0, su:0, kb:0, total:0};
+  c.rows.forEach(x=>{
+    const isPart = x.s.type==='パート';
+    const row = ws1.addRow([x.s.name, x.s.type, x.yu, isPart?'対象外':x.hrHours, x.su, x.kb, x.total,
+      x.dates.join('、'), DB.getRemain(x.s), DB.getObligDone(x.s)?'達成':'未達成', x.pending||'']);
+    styleBody(row, [3,4,5,6,7,9,11]);
+    [3,5,6,7,9].forEach(i=>row.getCell(i).numFmt='0.###');
+    if(!isPart) row.getCell(4).numFmt='0.##';
+    tot.yu+=x.yu; tot.hr+=isPart?0:x.hrHours; tot.su+=x.su; tot.kb+=x.kb; tot.total+=x.total;
+  });
+  const tr = ws1.addRow(['合計','', _r3(tot.yu), _r3(tot.hr), _r3(tot.su), _r3(tot.kb), _r3(tot.total), '', '', '', '']);
+  styleBody(tr, [3,4,5,6,7,9,11]);
+  tr.eachCell({includeEmpty:true}, cell=>{ cell.font={name:FONT,size:12,bold:true}; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}}; });
+  [3,4,5,6,7].forEach(i=>tr.getCell(i).numFmt='0.###');
+  const n1 = ws1.addRow([]); 
+  const n2 = ws1.addRow(['※ 受付済みの申請のみ集計。時間休は1日の所定時間で日数に直して期間計に含む（8時間勤務なら1時間＝0.125日）。申請中は「取得明細」シートを参照。']);
+  n2.font = {name:FONT, size:12};
+  const n3 = ws1.addRow(['※ 忌引は就業規則の特別休暇（有給）。期間計に含むが、有給残・5日義務には数えない。']);
+  n3.font = {name:FONT, size:12};
+  // シート2：取得明細
+  const ws2 = wb.addWorksheet('取得明細');
+  setup(ws2, `有給休暇 取得明細（${c.y}年${c.m}月分）`,
+    ['氏名','取得日','曜日','区分','種別','日数','状態','受付者','受付日時','メモ'],
+    [18,13,7,10,14,8,10,14,19,30]);
+  const order = {}; DB.getStaff().forEach((s,i)=>order[s.id]=i);
+  const list = [...c.reqs].sort((a,b)=> ((order[a.staffId]??999)-(order[b.staffId]??999)) || String(a.date).localeCompare(String(b.date)));
+  if(!list.length){
+    const r = ws2.addRow(['この期間の取得はありません']); r.font={name:FONT,size:12};
+  }
+  list.forEach(r=>{
+    const iso = parseInDate(String(r.date).slice(0,10));
+    const d = iso ? new Date(iso+'T00:00:00') : null;
+    const cat = r.category==='夏期'?'夏期':r.category==='時間単位'?'時間休':r.category==='忌引'?'忌引':'有給';
+    const row = ws2.addRow([r.name, d?`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`:r.date, d?DOW_JP[d.getDay()]:'',
+      cat, r.type, Number(r.days)||0, stLabel(r.status), r.approver||'', r.approvedAt||'', r.memo||'']);
+    styleBody(row, [6]);
+    row.getCell(6).numFmt='0.###';
+    [2,3,4,7].forEach(i=>row.getCell(i).alignment={vertical:'middle',horizontal:'center'});
+    if(r.status==='申請中') row.eachCell({includeEmpty:true}, cell=>{ cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF4D6'}}; });
+  });
+  return wb;
+}
+async function exportShimeXlsx(){
+  const btn = document.getElementById('shimeXlsxBtn');
+  const c = calcShime();
+  const pend = c.reqs.filter(r=>r.status==='申請中').length;
+  if(pend && !confirm(`この期間に受付待ちの申請が${pend}件あります（集計には入りません）。\nこのまま出力しますか？`)) return;
+  btn.disabled = true; btn.textContent = '作成中...';
+  try{
+    await loadExcelJS();
+    const hojin = document.documentElement.classList.contains('law-y') ? '社会福祉法人雄雅会' : '学校法人柴学園';
+    const wb = buildShimeWorkbook(window.ExcelJS, c, MY_GARDEN, hojin);
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `有給締め_${MY_GARDEN}_${c.y}年${c.m}月分.xlsx`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+  }catch(e){
+    alert('Excelファイルを作成できませんでした。\n' + (e && e.message || e) + '\nインターネット接続を確認し、もう一度お試しください。');
+  }finally{
+    btn.disabled = false; btn.textContent = '📥 Excelで出力';
+  }
+}
+
+try {
+  if(!MY_GARDEN){
+    // 園の指定がないURL：どの園のデータも表示しない
+    document.getElementById('gardenErrorView').style.display = 'flex';
+  } else {
+    initialLoad();
+  }
+} catch(e) {
+  console.error('初期化に失敗しました:', e);
+  // 何が起きても白画面のままにはせず、エラー内容を画面上に表示する
+  const root = document.getElementById('appRoot');
+  if (root) {
+    root.style.display = '';
+    const sub = document.getElementById('hdSub');
+    if (sub) sub.textContent = '読み込みエラーが発生しました（' + (e && e.message || e) + '）。画面を再読み込みしてください。';
+  }
+}
+</script>
+<script>
+/* 社会福祉法人雄雅会の園では、法人名を「雄雅会」と表示する */
+(function(){ if(!document.documentElement.classList.contains('law-y')) return;
+  var el=document.getElementById('hdSub'); if(el) el.textContent=el.textContent.replace('柴学園','雄雅会');
+})();
+</script>
+<!-- しおどめポータルサイトから開いたときだけ、左下に「ログアウト」（ポータルへ戻る）ボタンを出す -->
+<script src="https://kimkat01.github.io/shiodome-knowledge/portal-back.js"></script>
+
+<script>
+/* ★試作版：書き込み系の通信を止める（本番のスプレッドシートを変えないため） */
+(function(){
+  var WRITE = ['addRequest','approveRequest','rejectRequest','updateStaff','updateRequestDate','updateRequestType'];
+  function wrap(obj, fn){
+    if(!obj || typeof obj[fn] !== 'function') return;
+    var orig = obj[fn];
+    obj[fn] = function(params){
+      if(params && WRITE.indexOf(params.action) >= 0){
+        alert('試作版のため、この操作はできません（本番には反映されません）');
+        return Promise.resolve({ok:false, error:'試作版のため送信していません'});
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+  if(typeof API !== 'undefined'){ wrap(API,'jsonp'); wrap(API,'request'); }
+  if(typeof DEMO_API !== 'undefined'){ wrap(DEMO_API,'request'); wrap(DEMO_API,'jsonp'); }
+})();
+</script>
+</body>
+</html>

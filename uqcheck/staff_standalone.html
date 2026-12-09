@@ -100,19 +100,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
 .cal-day.sun:not(.sel){color:#e05a5a}
 .cal-day.sat:not(.sel){color:#4a7fd6}
 .cal-day.sel{background:#4169e1;color:#fff;font-weight:700;box-shadow:none}
-/* 同じ園で休む予定の人数（2026-12-09）。オレンジ＝申請中を含む、水色＝受付済のみ */
-.cal-day{flex-direction:column;gap:1px;line-height:1.1}
-.cal-cnt{font-size:11px;font-weight:700;padding:1px 4px;border-radius:100px;background:#e3ecff;color:#2d4fba;white-space:nowrap}
-.cal-cnt.pend{background:#ffe7c2;color:#8a4b00}
-.cal-day.sel .cal-cnt{background:#fff;color:#2d4fba}
-.cal-day.focus:not(.sel){box-shadow:inset 0 0 0 2px #ff9800}
-.cal-who{margin-top:10px;background:#fff;border:1.5px solid #eee;border-radius:10px;padding:10px 12px;font-size:14px;color:#000}
-.cal-who-title{font-weight:700;margin-bottom:6px}
-.cal-who-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed #eee}
-.cal-who-row:first-of-type{border-top:none}
-.cal-who-st{font-size:12px;font-weight:700;padding:1px 7px;border-radius:100px;background:#e3ecff;color:#2d4fba;flex:0 0 auto}
-.cal-who-st.pend{background:#ffe7c2;color:#8a4b00}
-.cal-who-note{font-size:13px;color:#555;margin-top:6px}
 /* 日付ごとの種別選択リスト */
 .date-item{display:flex;align-items:center;gap:8px;background:#fafafa;border:1px solid #eee;border-radius:8px;padding:8px 10px}
 .date-item-label{font-size:15px;font-weight:600;color:#000;flex:0 0 auto;min-width:64px}
@@ -363,8 +350,6 @@ html.law-y .date-chip-x{color:#81c784}
           </div>
           <div class="cal-grid" id="calGrid"></div>
         </div>
-        <!-- 同じ園で休む予定の人（2026-12-09）：日付をタップすると、その日に休む予定の人が出る -->
-        <div class="cal-who" id="calWho"></div>
         <div id="multiDateChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"></div>
         <div style="font-size:14px;color:#000;margin-top:8px" id="multiDayPreview">まだ日付が選択されていません</div>
       </div>
@@ -792,9 +777,7 @@ function calMove(delta){
   calState.m += delta;
   if(calState.m<0){ calState.m=11; calState.y--; }
   if(calState.m>11){ calState.m=0; calState.y++; }
-  gardenCal = {};
   renderCal();
-  loadGardenCal();
 }
 
 function renderCal(){
@@ -830,69 +813,13 @@ function renderCal(){
     if(isLocked) cls += ' past';
     else if(isPast) cls += ' pastok';
     if(multiDates.includes(dateStr)) cls += ' sel';
-    if(dateStr===calFocus) cls += ' focus';
-    // その日に休む予定の人数（自分を含む・申請中と受付済）
-    const offs = gardenCal[dateStr] || [];
-    const cnt = offs.length ? `<span class="cal-cnt${offs.some(o=>o.status==='申請中')?' pend':''}">${offs.length}人</span>` : '';
-    const onclick = isLocked ? ` onclick="calShowWho('${dateStr}')"` : ` onclick="calPick('${dateStr}')"`;
-    html += `<div class="${cls}"${onclick}><span>${d}</span>${cnt}</div>`;
+    const onclick = isLocked ? '' : ` onclick="calPick('${dateStr}')"`;
+    html += `<div class="${cls}"${onclick}>${d}</div>`;
   }
   gridEl.innerHTML = html;
-  renderCalWho();
-}
-
-// ============================================================
-// 同じ園で休む予定の人をカレンダーに出す（2026-12-09）
-// ・表示中の月の「申請中」「受付済」の休みを GAS（getGardenCalendar）から読み込む
-// ・同僚に見せるのは 氏名・全日／午前／午後／時間・状態 だけ（休みの種類やメモは出さない）
-// ・GASがまだ古い（getGardenCalendar が無い）ときは、何も出さずに今までどおり動く
-// ============================================================
-let gardenCal = {};      // {'YYYY-MM-DD': [{staffId,name,part,status}]}
-let gardenCalOk = false; // 読み込めたか
-let calFocus = '';       // 最後にタップした日
-function calEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-async function loadGardenCal(){
-  if(!MY_GARDEN) return;
-  const y = calState.y, m = calState.m;
-  const from = `${y}-${pad2(m+1)}-01`;
-  const to   = `${y}-${pad2(m+1)}-${pad2(new Date(y, m+1, 0).getDate())}`;
-  try{
-    const r = await API.jsonp({action:'getGardenCalendar', garden: MY_GARDEN, from, to});
-    if(!r || !r.ok) return;
-    if(calState.y!==y || calState.m!==m) return;   // 読み込み中に月が変わったら捨てる
-    const map = {};
-    (r.data||[]).forEach(o=>{ (map[o.date] = map[o.date] || []).push(o); });
-    Object.keys(map).forEach(k=>map[k].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ja')));
-    gardenCal = map; gardenCalOk = true;
-    renderCal();
-  }catch(e){ /* 通信できないときは今の表示のまま */ }
-}
-function calShowWho(dateStr){ calFocus = dateStr; renderCal(); }
-function renderCalWho(){
-  const el = document.getElementById('calWho');
-  if(!el) return;
-  if(!gardenCalOk){ el.style.display = 'none'; return; }
-  el.style.display = '';
-  if(!calFocus || calFocus.slice(0,7)!==`${calState.y}-${pad2(calState.m+1)}`){
-    el.innerHTML = `<div class="cal-who-note">日付をタップすると、その日に休む予定の人が出ます。<br>
-      <span class="cal-cnt pend">2人</span> 申請中をふくむ　<span class="cal-cnt">1人</span> 受付済のみ</div>`;
-    return;
-  }
-  const dt = new Date(calFocus.replace(/-/g,'/'));
-  const label = `${dt.getMonth()+1}月${dt.getDate()}日（${DOW_JP[dt.getDay()]}）`;
-  const offs = gardenCal[calFocus] || [];
-  if(!offs.length){ el.innerHTML = `<div class="cal-who-title">${label}</div><div>この日に休む予定の人はいません</div>`; return; }
-  const myId = me ? String(me.id) : '';
-  el.innerHTML = `<div class="cal-who-title">${label}　休む予定 ${offs.length}人</div>` + offs.map(o=>`
-    <div class="cal-who-row">
-      <span style="flex:1;font-weight:600">${calEsc(o.name)}${String(o.staffId)===myId?'（あなた）':''}</span>
-      <span>${calEsc(o.part)}</span>
-      <span class="cal-who-st${o.status==='申請中'?' pend':''}">${calEsc(o.status)}</span>
-    </div>`).join('') + `<div class="cal-who-note">※ 園長の受付前（申請中）の人も表示しています</div>`;
 }
 
 function calPick(dateStr){
-  calFocus = dateStr;
   if(applyCategory==='時間単位'){
     multiDates = multiDates.includes(dateStr) ? [] : [dateStr];
   } else {
@@ -986,8 +913,6 @@ if(!MY_GARDEN){
   buildLoginList();
   syncProd();
   setInterval(syncProd, 5000); // 5秒ごとに園長側の承認結果・最新申請を取り込む
-  loadGardenCal();
-  setInterval(loadGardenCal, 30000); // 30秒ごとに、同じ園の休み予定を取り込む（2026-12-09）
 }
 
 // ============================================================
@@ -1599,7 +1524,6 @@ async function submitApply(){
     : `${okCount || dates.length}日分の${applyCategory==='忌引'?'忌引休暇の':''}申請を送信しました！園長の受付をお待ちください`);
   showPage('history',document.querySelectorAll('.ni')[2]);
   syncProd();
-  loadGardenCal();
 }
 </script>
 <script>
