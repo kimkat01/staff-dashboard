@@ -1856,7 +1856,7 @@ html.gk-seen #gkOpening{display:none;}
       return;
     }
     if(g && g.key !== 'tsukuba'){
-      document.write('<script src="data/' + g.key + '.js?v=20261003"><\/script>');
+      document.write('<script src="data/' + g.key + '.js?t=' + new Date().toISOString().slice(0,15) + '"><\/script>');  /* 2026-12-10：シフト更新がすぐ出るよう10分ごとに読み直す */
       /* 16日時点のシフト（変わったところの表示用。2026-12-02） */
       document.write('<script src="data/base/' + g.key + '.js?h=' + new Date().toISOString().slice(0,13) + '"><\/script>');
     }
