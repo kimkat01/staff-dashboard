@@ -1073,6 +1073,24 @@ async function execAction(){
 const KODOMON_IMPORTED = [
   // 例：'しおどめ保育園つくば',
 ];
+// コドモンの記録がその日からしか無い園（2026-12-10）。入職日がこれより前の職員には「それより前は入っていない」と出す
+const KODOMON_FROM = {
+  'しおどめ保育園江戸川中央': '2026-03-16',   // コドモン勤務実績 4月度（3/16〜）〜11月度（〜11/15）を取り込み
+};
+function kodomonFromNote(hire){
+  const from = KODOMON_FROM[MY_GARDEN]; if(!from) return '';
+  const m = String(hire||'').match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  const h = m ? `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}` : '';
+  if(h && h >= from) return '';
+  const f = from.split('-');
+  return `※ コドモンから取り込んだ記録は${Number(f[0])}年${Number(f[1])}月${Number(f[2])}日以降の分です。${h ? '入職日（'+h.replace(/-/g,'/')+'）から' : ''}それより前の取得は入っていません。`;
+}
+// 同じ日にコドモンの記録と有休チェッカーの受付済の申請があるときは、二重に数えない（2026-12-10）
+function kodomonDates(list, staffId){
+  const set = new Set();
+  (list||[]).forEach(x=>{ if(x.source==='コドモン' && x.status!=='取消' && (staffId==null || String(x.staffId)===String(staffId))) set.add(String(x.date).slice(0,10)); });
+  return set;
+}
 const KODOMON_NOTE_STYLE = 'background:#fff3cd;border:1.5px solid #f0c050;color:#000;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;text-align:left;margin-top:10px';
 let recAll = null;
 function recEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1133,13 +1151,16 @@ function renderRecList(){
   const daily = Number(s.dailyHours)>0 ? Number(s.dailyHours) : 8;
   const items = (recAll||[]).filter(x=>String(x.staffId)===String(id)).map(x=>({date:x.date, kind:x.kind, hours:Number(x.hours)||0, days:Number(x.days)||0,
     src:x.source, status:x.status, note:[x.memo, x.reason?'差し戻し理由：'+x.reason:'', x.applied].filter(Boolean).join('／')}));
-  DB.getRequests().filter(q=>String(q.staffId)===String(id) && q.status==='承認済' && (q.category==='有給'||q.category==='時間単位'||!q.category))
+  const kdSet = kodomonDates(recAll, id);   // コドモンの記録と同じ日の申請は二重に数えない
+  DB.getRequests().filter(q=>String(q.staffId)===String(id) && q.status==='承認済' && (q.category==='有給'||q.category==='時間単位'||!q.category)
+      && !kdSet.has(String(q.date||'').replace(/\//g,'-').slice(0,10)))
     .forEach(q=>{ const d=Number(q.days)||0; items.push({date:String(q.date||'').replace(/\//g,'-'), kind:q.category==='時間単位'?'時間休':(d>=1?'1日':'半日'),
       hours:Math.round(d*daily*100)/100, days:d, src:'有休チェッカー', status:'確定', note:q.type||''}); });
   items.sort((a,b)=> a.date<b.date ? 1 : a.date>b.date ? -1 : 0);
   const ok = items.filter(x=>x.status==='確定');
   const nd = ok.filter(x=>x.kind!=='時間休').reduce((a,x)=>a+x.days,0), nh = ok.filter(x=>x.kind==='時間休').reduce((a,x)=>a+x.hours,0);
   tot.textContent = `確定分：${Math.round(nd*10)/10}日＋時間休${Math.round(nh*100)/100}時間（合計 約${Math.round((nd+nh/daily)*100)/100}日）／入職日 ${s.hire||'—'}`;
+  { const fn = kodomonFromNote(s.hire); if(fn) tot.textContent += '　' + fn; }
   if(!items.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">記録はありません</td></tr>'; return; }
   body.innerHTML = items.map(x=>{
     const dt = new Date(x.date.replace(/-/g,'/'));
