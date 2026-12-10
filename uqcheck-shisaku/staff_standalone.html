@@ -20,6 +20,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
 .hd-home{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;border:1.5px solid rgba(255,255,255,.8);background:transparent;color:#fff;font-size:14.5px;font-weight:800;padding:6px 12px 6px 9px;border-radius:999px;cursor:pointer;font-family:inherit;white-space:nowrap;text-decoration:none}
 .hd-home:active{background:rgba(255,255,255,.16)}
 .hd-home svg{width:16px;height:16px;flex:0 0 auto}
+/* 2026-12-10：ほかのツールと同じく、Homeは丸い家アイコンだけにして、右に潮止学事教育社のロゴを並べる（ログアウトは廃止） */
+.hd-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.hd-home{width:34px;height:34px;padding:0;gap:0;justify-content:center;font-size:0;border-radius:50%}
+.hd-gakuji{flex:0 0 auto;height:30px;width:auto;display:block}
+@media (max-width:360px){ .hd-gakuji{height:26px} }
 
 /* ログイン */
 .login-wrap{padding:40px 24px}
@@ -240,7 +245,7 @@ html.law-y .date-chip-x{color:#81c784}
       <div class="hd-title">UQ checker</div>
       <div class="hd-sub" id="hdSub">柴学園 有給管理</div>
     </div>
-    <button class="logout-btn" id="logoutBtn" style="display:none" onclick="logout()">ログアウト</button>
+    <div class="hd-right">
     <a class="hd-home" id="hdHomeBtn" href="../" aria-label="ホームに戻る">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 11L12 4L20 11"></path>
@@ -249,6 +254,8 @@ html.law-y .date-chip-x{color:#81c784}
       </svg>
       Home
     </a>
+    <img class="hd-gakuji" src="../icons/gakuji/header-logo.png" alt="株式会社潮止学事教育社">
+    </div>
   </div>
 </div>
 
@@ -1164,7 +1171,7 @@ function showMain(){
   document.getElementById('mainView').style.display='block';
   document.getElementById('bnav').style.display='flex';
   // ダッシュボードのログインで本人が確定しているときは「ログアウト（別の人を選ぶ）」を出さない
-  document.getElementById('logoutBtn').style.display = _pinAuto ? 'none' : 'block';
+  // 2026-12-10：ログアウトボタンは廃止
   document.getElementById('hdSub').textContent = '';
   renderHome();
   updateRemainPreview();
@@ -1176,7 +1183,6 @@ function logout(){
   document.getElementById('loginView').style.display='block';
   document.getElementById('mainView').style.display='none';
   document.getElementById('bnav').style.display='none';
-  document.getElementById('logoutBtn').style.display='none';
   document.getElementById('hdSub').textContent=(document.documentElement.classList.contains('law-y')?'雄雅会':'柴学園')+' 有給管理';
   buildLoginList();
 }
