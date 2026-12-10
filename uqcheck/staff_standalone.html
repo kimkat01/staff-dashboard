@@ -106,6 +106,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
 .cal-cnt.pend{background:#ffe7c2;color:#8a4b00}
 .cal-day.sel .cal-cnt{background:#fff;color:#2d4fba}
 .cal-day.focus:not(.sel){box-shadow:inset 0 0 0 2px #ff9800}
+/* 休む予定の人の苗字をマスに出す（2026-12-10）。人数が多い日はマスが縦にのびる */
+.cal-grid{grid-auto-rows:minmax(44px,auto)}
+.cal-day{aspect-ratio:auto;justify-content:flex-start;padding:4px 1px 3px;min-width:0}
+.cal-nm{display:block;font-size:10px;line-height:1.25;font-weight:700;padding:0 2px;border-radius:3px;max-width:100%;overflow:hidden;white-space:nowrap;background:#e3ecff;color:#2d4fba}
+.cal-nm.pend{background:#ffe7c2;color:#8a4b00}
+.cal-day.sel .cal-nm{background:#fff;color:#2d4fba}
+.cal-day.sel .cal-nm.pend{color:#8a4b00}
+.cal-day.past .cal-nm{opacity:.55}
 .cal-who{margin-top:10px;background:#fff;border:1.5px solid #eee;border-radius:10px;padding:10px 12px;font-size:14px;color:#000}
 .cal-who-title{font-weight:700;margin-bottom:6px}
 .cal-who-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed #eee}
@@ -894,7 +902,8 @@ function renderCal(){
     if(dateStr===calFocus) cls += ' focus';
     // その日に休む予定の人数（自分を含む・申請中と受付済）
     const offs = gardenCal[dateStr] || [];
-    const cnt = offs.length ? `<span class="cal-cnt${offs.some(o=>o.status==='申請中')?' pend':''}">${offs.length}人</span>` : '';
+    // 休む予定の人を苗字で全員出す（2026-12-10）。オレンジ＝申請中、水色＝受付済
+    const cnt = offs.map(o=>`<span class="cal-nm${o.status==='申請中'?' pend':''}">${calEsc(calShortName(o.name))}</span>`).join('');
     const onclick = isLocked ? ` onclick="calShowWho('${dateStr}')"` : ` onclick="calPick('${dateStr}')"`;
     html += `<div class="${cls}"${onclick}><span>${d}</span>${cnt}</div>`;
   }
@@ -938,6 +947,31 @@ async function loadGardenCal(){
     renderCal();
   }catch(e){ /* 通信できないときは今の表示のまま */ }
 }
+// 苗字だけにする（2026-12-10）。同じ苗字の人が園にいるときは名前の1文字目を付ける（例：佐藤光）
+function calSplitName(n){
+  const t = String(n||'').trim().split(/[\s\u3000]+/).filter(Boolean);
+  if(t.length>=2) return [t[0], t.slice(1).join('')];
+  const x = t[0]||''; return [x.slice(0,2), x.slice(2)];
+}
+function calShortName(name){
+  const [sei, mei] = calSplitName(name);
+  const dup = calSurnameDup()[sei];
+  return dup && mei ? sei + mei.charAt(0) : sei;
+}
+let _calDupCache = null, _calDupKey = '';
+function calSurnameDup(){
+  // その月に出てくる人＋職員一覧から、同じ苗字で別の人がいるかを数える
+  const names = new Set();
+  const nz = n => String(n||'').trim().replace(/[\s\u3000]+/g,' ');
+  Object.values(gardenCal).forEach(a=>a.forEach(o=>names.add(nz(o.name))));
+  try{ (DB.getStaff()||[]).forEach(s=>{ if(!s.garden || s.garden===MY_GARDEN) names.add(nz(s.name)); }); }catch(e){}
+  const key = [...names].sort().join('|');
+  if(key===_calDupKey && _calDupCache) return _calDupCache;
+  const cnt = {};
+  names.forEach(n=>{ const k = calSplitName(n)[0]; if(k) cnt[k] = (cnt[k]||0) + 1; });
+  const dup = {}; Object.keys(cnt).forEach(k=>{ if(cnt[k]>1) dup[k]=true; });
+  _calDupKey = key; _calDupCache = dup; return dup;
+}
 function calShowWho(dateStr){ calFocus = dateStr; renderCal(); }
 function renderCalWho(){
   const el = document.getElementById('calWho');
@@ -946,7 +980,7 @@ function renderCalWho(){
   el.style.display = '';
   if(!calFocus || calFocus.slice(0,7)!==`${calState.y}-${pad2(calState.m+1)}`){
     el.innerHTML = `<div class="cal-who-note">日付をタップすると、その日に休む予定の人が出ます。<br>
-      <span class="cal-cnt pend">2人</span> 申請中をふくむ　<span class="cal-cnt">1人</span> 受付済のみ</div>`;
+      <span class="cal-nm pend" style="display:inline-block;font-size:12px">苗字</span> 申請中　<span class="cal-nm" style="display:inline-block;font-size:12px">苗字</span> 受付済</div>`;
     return;
   }
   const dt = new Date(calFocus.replace(/-/g,'/'));
