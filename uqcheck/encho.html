@@ -1073,7 +1073,7 @@ const KODOMON_IMPORTED = [
 ];
 // コドモンの記録がその日からしか無い園（2026-12-10）。入職日がこれより前の職員には「それより前は入っていない」と出す
 const KODOMON_FROM = {
-  'しおどめ保育園江戸川中央': '2026-03-16',   // コドモン勤務実績 4月度（3/16〜）〜11月度（〜11/15）を取り込み
+  'しおどめ保育園江戸川中央': '2024-10-01',   // 休暇管理簿（2024/10〜2026/3/15、一部2023年）＋コドモン勤務実績（2026/3/16〜11/15）を取り込み
 };
 function kodomonFromNote(hire){
   const from = KODOMON_FROM[MY_GARDEN]; if(!from) return '';
@@ -1081,12 +1081,12 @@ function kodomonFromNote(hire){
   const h = m ? `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}` : '';
   if(h && h >= from) return '';
   const f = from.split('-');
-  return `※ コドモンから取り込んだ記録は${Number(f[0])}年${Number(f[1])}月${Number(f[2])}日以降の分です。${h ? '入職日（'+h.replace(/-/g,'/')+'）から' : ''}それより前の取得は入っていません。`;
+  return `※ 取り込んだ記録（休暇管理簿・コドモン）は${Number(f[0])}年${Number(f[1])}月${Number(f[2])}日以降の分です。${h ? '入職日（'+h.replace(/-/g,'/')+'）から' : ''}それより前の取得は入っていません。`;
 }
 // 同じ日にコドモンの記録と有休チェッカーの受付済の申請があるときは、二重に数えない（2026-12-10）
 function kodomonDates(list, staffId){
   const set = new Set();
-  (list||[]).forEach(x=>{ if(x.source==='コドモン' && x.status!=='取消' && (staffId==null || String(x.staffId)===String(staffId))) set.add(String(x.date).slice(0,10)); });
+  (list||[]).forEach(x=>{ if(x.source && x.source!=='本人入力' && x.status!=='取消' && (staffId==null || String(x.staffId)===String(staffId))) set.add(String(x.date).slice(0,10)); });
   return set;
 }
 const KODOMON_NOTE_STYLE = 'background:#fff3cd;border:1.5px solid #f0c050;color:#000;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.6;text-align:left;margin-top:10px';
@@ -1101,7 +1101,7 @@ async function loadRecAll(){
 // コドモンの過去の記録をまだ取り込んでいない園は注意を出す（2026-12-09）
 function renderRecKodomonNote(){
   const el = document.getElementById('recKodomonNote'); if(!el) return;
-  const imported = KODOMON_IMPORTED.includes(MY_GARDEN) || (recAll||[]).some(x=>x.source==='コドモン');
+  const imported = KODOMON_IMPORTED.includes(MY_GARDEN) || (recAll||[]).some(x=>x.source && x.source!=='本人入力');
   if(recAll===null || imported){ el.style.display = 'none'; return; }
   el.style.display = '';
   el.innerHTML = `<div style="${KODOMON_NOTE_STYLE};margin-top:0;font-size:15px">⚠️ <b>この園は、コドモンからの過去の有休の記録をまだ取り込んでいません。</b><br>
