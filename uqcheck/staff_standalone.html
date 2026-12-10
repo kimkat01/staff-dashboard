@@ -208,6 +208,12 @@ html.law-y .ni.active{box-shadow:inset 0 3px 0 #43a047}
 .cat-tab{flex:1;padding:9px 6px;text-align:center;font-size:15px;color:#000;cursor:pointer;border-radius:8px;font-weight:500}
 /* 忌引（2026-12-02）：タブが4つになるので、スマホ幅では2段にする */
 @media (max-width:480px){ .cat-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px} }
+/* 残業（2026-12-10）：タブが5つになるので、スマホ幅では3列×2段にする */
+@media (max-width:480px){ .cat-tabs{grid-template-columns:1fr 1fr 1fr} .cat-tab{font-size:14px;padding:9px 2px} }
+.s-zangyo{background:#fff3e0;color:#b45309}
+.zg-times{display:flex;align-items:center;gap:8px}
+.zg-times select{flex:1}
+.zg-sum{margin-top:8px;font-size:15px;font-weight:700;color:#000}
 .s-kibiki{background:#eceff1;color:#455a64}
 .kb-box{background:#f5f7f8;border:1px solid #e3e7ea;border-radius:8px;padding:10px 12px;font-size:14px;color:#000;margin-top:8px;line-height:1.6}
 .cat-tab.active{background:#fff;color:#000;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
@@ -363,6 +369,7 @@ html.law-y .date-chip-x{color:#81c784}
       <div class="cat-tab" id="catTabSummer" onclick="setCat('夏期',this)">☀️ 夏季休暇</div>
       <div class="cat-tab" id="catTabHour" onclick="setCat('時間単位',this)">⏰ 時間休</div>
       <div class="cat-tab" id="catTabKibiki" onclick="setCat('忌引',this)">🕊️ 忌引</div>
+      <div class="cat-tab" id="catTabZangyo" onclick="setCat('残業',this)">⏱️ 残業</div>
     </div>
     <div class="form-section">
       <!-- 忌引（2026-12-02）：亡くなった方と亡くなった日。日数の上限は就業規則「特別休暇」のとおり -->
@@ -381,7 +388,7 @@ html.law-y .date-chip-x{color:#81c784}
         <div class="kb-box" id="kibikiInfo">続柄と亡くなった日を入れてから、休む日をカレンダーで選んでください。</div>
       </div>
       <div class="form-row" id="dateRow">
-        <div class="f-label">取得したい日をタップして選択（複数選択可）</div>
+        <div class="f-label" id="dateLabel">取得したい日をタップして選択（複数選択可）</div>
         <div style="font-size:14px;color:#000;margin:-2px 0 8px">※申請し忘れた過去の日も、前月1日までさかのぼって申請できます（‹ で前月へ）</div>
         <div class="cal-wrap">
           <div class="cal-head">
@@ -395,6 +402,16 @@ html.law-y .date-chip-x{color:#81c784}
         <div class="cal-who" id="calWho"></div>
         <div id="multiDateChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"></div>
         <div style="font-size:14px;color:#000;margin-top:8px" id="multiDayPreview">まだ日付が選択されていません</div>
+      </div>
+      <!-- 残業（2026-12-10）：始まりと終わりの時刻（15分単位）。事前の申請も、あとからの申請もできる -->
+      <div class="form-row" id="zangyoRow" style="display:none">
+        <div class="f-label">残業の時間（15分単位）</div>
+        <div class="zg-times">
+          <select class="f-input" id="zgStart" onchange="onZangyoChange()"></select>
+          <span style="font-size:16px">〜</span>
+          <select class="f-input" id="zgEnd" onchange="onZangyoChange()"></select>
+        </div>
+        <div class="zg-sum" id="zgSum"></div>
       </div>
       <div class="form-row" id="hourRow" style="display:none">
         <div class="f-label">取得時間数</div>
@@ -410,10 +427,10 @@ html.law-y .date-chip-x{color:#81c784}
         </div>
       </div>
       <div class="form-row">
-        <div class="f-label">メモ（任意）</div>
+        <div class="f-label" id="memoLabel">メモ（任意）</div>
         <input type="text" class="f-input" id="applyMemo" placeholder="例：私用のため">
       </div>
-      <div class="form-row">
+      <div class="form-row" id="remainRow">
         <div class="f-label">申請後の残日数</div>
         <div class="remain-preview" id="remainPreview"></div>
       </div>
@@ -1306,8 +1323,8 @@ async function renderHistory(){
   const reqs = DB.getRequests().filter(r=>r.staffId===me.id);
   if(!reqs.length){ el.innerHTML='<div style="text-align:center;color:#000;font-size:15px;padding:40px 0">申請履歴はありません</div>'; return; }
   el.innerHTML = reqs.map(r=>{
-    const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':r.category==='忌引'?'s-kibiki':'s-ok'):r.status==='却下'?'s-sodan':'s-pend';
-    const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':r.category==='忌引'?'🕊️ 忌引':'📋 有給';
+    const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':r.category==='忌引'?'s-kibiki':r.category==='残業'?'s-zangyo':'s-ok'):r.status==='却下'?'s-sodan':'s-pend';
+    const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':r.category==='忌引'?'🕊️ 忌引':r.category==='残業'?`⏱️ 残業 ${zangyoHoursOfType(r.type)}時間${r.memo?'（'+calEsc(r.memo)+'）':''}`:'📋 有給';
     return `<div class="hist-item"><div><div class="h-date">${r.date} ${r.type||''}</div><div class="h-sub">${cat} ／ ${r.createdAt}</div>${r.status==='却下'?`<div class="h-sub" style="color:#7b3fb5">💬 園長から相談があります${r.rejectedReason?'：'+r.rejectedReason:''}（園長と話して、必要なら別の日で申請し直してください）</div>`:''}</div><span class="sbadge ${cls}">${stLabel(r.status)}</span></div>`;
   }).join('');
 }
@@ -1521,6 +1538,14 @@ function setCat(cat,el){
   const isHour = cat==='時間単位';
   document.getElementById('hourRow').style.display = isHour ? '' : 'none';
   document.getElementById('kibikiRow').style.display = cat==='忌引' ? '' : 'none';
+  // 残業（2026-12-10）：時刻の入力を出し、理由を必須にする。残日数の欄は出さない
+  const isZg = cat==='残業';
+  document.getElementById('zangyoRow').style.display = isZg ? '' : 'none';
+  document.getElementById('remainRow').style.display = isZg ? 'none' : '';
+  document.getElementById('memoLabel').textContent = isZg ? '残業の理由（必須）' : 'メモ（任意）';
+  document.getElementById('applyMemo').placeholder = isZg ? '例：行事の準備のため' : '例：私用のため';
+  if(isZg) initZangyoTimes();
+  document.getElementById('dateLabel').textContent = isZg ? '残業する日をタップして選択（複数選択可）' : '取得したい日をタップして選択（複数選択可）';
   if(isHour){ const sme = getLatestMe(); if(sme) refreshHourOptions(sme); }
   multiDates = [];
   dateTypes = {};
@@ -1532,6 +1557,8 @@ function setCat(cat,el){
     ? '※ 時間休は1時間単位で取得できます（年5日分まで・有休の残日数からも引かれます）'
     : cat==='忌引'
     ? '※ 忌引休暇は就業規則の特別休暇（有給）です。年次有給休暇の残日数は減りません。あとからの申請もできます（亡くなった日から3ヶ月以内）'
+    : cat==='残業'
+    ? '※ 残業は事前に申請してください。急な残業は、あとから（前月1日まで）申請できます。有給の残日数は減りません'
     : '※ 選択した日それぞれが1件の申請として登録されます（第29条：1週間前までに申請）';
   updateRemainPreview();
 }
@@ -1609,7 +1636,9 @@ function updateRemainPreview(){
     ? `${cnt}日分：${multiDates.map(d=>d.slice(5).replace('-','/')).join('、')}`
     : 'まだ日付が選択されていません';
 
-  if(applyCategory==='忌引'){
+  if(applyCategory==='残業'){
+    onZangyoChange();
+  } else if(applyCategory==='忌引'){
     el.textContent = cnt>0 ? `有給の残日数は減りません（忌引休暇・${cnt}日分）` : '';
     renderKibikiInfo();
   } else if(applyCategory==='夏期'){
@@ -1640,6 +1669,7 @@ let _submitting = false;
 function applyTypeOf(d){
   if(applyCategory==='夏期') return '全日（夏季）';
   if(applyCategory==='忌引') return KIBIKI_TYPE;
+  if(applyCategory==='残業') return zangyoType();
   if(applyCategory==='時間単位') return applyHours+'時間';
   return dateTypes[d] || '全日';
 }
@@ -1654,11 +1684,13 @@ function findSameRequest(d){
 //  全日どうし・全日と半休・同じ半休はNG。午前半休＋午後半休、半休＋時間休（合わせて1日以内）はOK
 //  サーバー（GAS v3.7）でも同じチェックをしている
 function applyDaysOf(d){
+  if(applyCategory==='残業') return 0;
   if(applyCategory==='夏期' || applyCategory==='忌引') return 1;
   if(applyCategory==='時間単位'){ const s=getLatestMe(); return s ? hourDays(s, applyHours) : 0; }
   return (dateTypes[d]||'全日')==='全日' ? 1 : 0.5;
 }
 function findDayConflict(d){
+  if(applyCategory==='残業') return null;   // 残業は休みではないので重なりを見ない（2026-12-10）
   const t = String(applyTypeOf(d));
   const isFull = x => String(x||'').indexOf('全日')===0;
   const half = x => String(x||'').indexOf('午前')>=0 ? '午前' : String(x||'').indexOf('午後')>=0 ? '午後' : '';
@@ -1666,6 +1698,7 @@ function findDayConflict(d){
   for(const r of DB.getRequests()){
     if(String(r.staffId)!==String(me.id) || r.date!==d) continue;
     if(r.status!=='申請中' && r.status!=='承認済') continue;
+    if(r.category==='残業') continue;
     if(isFull(t) || isFull(r.type)) return r;
     if(half(t) && half(t)===half(r.type)) return r;
     total += Number(r.days)||0;
@@ -1673,7 +1706,42 @@ function findDayConflict(d){
   }
   return null;
 }
-const _catName = c => c==='夏期' ? '夏季休暇' : c==='時間単位' ? '時間休' : c==='忌引' ? '忌引休暇' : '有給';
+const _catName = c => c==='夏期' ? '夏季休暇' : c==='時間単位' ? '時間休' : c==='忌引' ? '忌引休暇' : c==='残業' ? '残業' : '有給';
+
+// ============================================================
+// 残業（2026-12-10追加・全園共通、パートも対象）
+//  ・始まり〜終わりの時刻を15分単位で選ぶ。種別は「残業 17:30〜18:45」、消化数は0（休みではない）
+//  ・理由は必須。事前の申請も、あとからの申請（前月1日まで）もできる
+//  ・サーバー（GAS v4.0）でも時刻と理由を確認している
+// ============================================================
+function zgOpts(from, to, sel){
+  let h = '';
+  for(let m=from; m<=to; m+=15){ const v = `${pad2(Math.floor(m/60))}:${pad2(m%60)}`; h += `<option value="${v}"${v===sel?' selected':''}>${v}</option>`; }
+  return h;
+}
+function initZangyoTimes(){
+  const a = document.getElementById('zgStart'), b = document.getElementById('zgEnd');
+  if(!a.options.length) a.innerHTML = zgOpts(5*60, 23*60+45, '17:30');
+  if(!b.options.length) b.innerHTML = zgOpts(5*60+15, 24*60, '18:30');
+  onZangyoChange();
+}
+function zgMin(v){ const m = String(v||'').match(/^(\d{1,2}):(\d{2})$/); return m ? (+m[1])*60 + (+m[2]) : NaN; }
+function zangyoHours(){
+  const a = zgMin(document.getElementById('zgStart').value), b = zgMin(document.getElementById('zgEnd').value);
+  return (b > a) ? (b - a) / 60 : 0;
+}
+function zangyoType(){ return `残業 ${document.getElementById('zgStart').value}〜${document.getElementById('zgEnd').value}`; }
+function zangyoHoursOfType(t){
+  const m = String(t||'').match(/(\d{1,2}):(\d{2})\s*[〜~～-]\s*(\d{1,2}):(\d{2})/);
+  if(!m) return 0; const a=(+m[1])*60+(+m[2]), b=(+m[3])*60+(+m[4]); return b>a ? (b-a)/60 : 0;
+}
+function onZangyoChange(){
+  const el = document.getElementById('zgSum'); if(!el) return;
+  const h = zangyoHours(), cnt = multiDates.length;
+  el.innerHTML = h > 0
+    ? `残業 ${h}時間${cnt>1 ? `<span style="font-weight:500"> × ${cnt}日（合計 ${Math.round(h*cnt*100)/100}時間）</span>` : ''}`
+    : '<span style="color:#d32f2f">終わりの時刻は、始まりより後にしてください</span>';
+}
 
 // ============================================================
 // 忌引休暇（2026-12-02追加・全園共通）
@@ -1775,7 +1843,10 @@ async function submitApply(){
   const dates = [...multiDates];
 
   let totalDays;
-  if(applyCategory==='忌引'){
+  if(applyCategory==='残業'){
+    if(!(zangyoHours() > 0)){ showToast('残業の終わりの時刻は、始まりより後にしてください'); return; }
+    if(!memo.trim()){ showToast('残業の理由を入力してください'); return; }
+  } else if(applyCategory==='忌引'){
     if(isPartLike(s)){ showToast('パートの方は忌引休暇（特別休暇）の対象外です'); return; }
     const ng = kibikiCheck(dates);
     if(ng){ showToast(ng); return; }
@@ -1799,7 +1870,9 @@ async function submitApply(){
   for(let i=0;i<dates.length;i++){
     btn.textContent = dates.length>1 ? `送信中... (${i+1}/${dates.length})` : '送信中...';
     let reqData;
-    if(applyCategory==='忌引'){
+    if(applyCategory==='残業'){
+      reqData = {staffId:me.id,name:s.name,date:dates[i],type:zangyoType(),days:0,memo:memo.trim(),category:'残業',garden:MY_GARDEN};
+    } else if(applyCategory==='忌引'){
       const k = kibikiInput();
       const kmemo = kibikiTag(k.rel, k.death) + (memo ? ' ／ ' + memo : '');
       reqData = {staffId:me.id,name:s.name,date:dates[i],type:KIBIKI_TYPE,days:1,memo:kmemo,category:'忌引',garden:MY_GARDEN,kibikiRel:k.rel,kibikiDeath:k.death};

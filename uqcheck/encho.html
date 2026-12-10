@@ -273,13 +273,14 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
       <div class="shime-warn" id="shimeWarn"></div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>氏名</th><th>雇用形態</th><th class="num">有給（日）</th><th class="num">時間休（時間）</th><th class="num">夏期（日）</th><th class="num">忌引（日）</th><th class="num">期間計（日）</th><th>取得日</th><th class="num">有給残（現在）</th><th>5日義務</th></tr></thead>
+          <thead><tr><th>氏名</th><th>雇用形態</th><th class="num">有給（日）</th><th class="num">時間休（時間）</th><th class="num">夏期（日）</th><th class="num">忌引（日）</th><th class="num">期間計（日）</th><th>取得日</th><th class="num">有給残（現在）</th><th>5日義務</th><th class="num">残業（時間）</th></tr></thead>
           <tbody id="shimeBody"></tbody>
         </table>
       </div>
       <div class="shime-note">※ 受付済みの申請だけを集計しています（申請中は集計に入れず、Excelの明細に「申請中」として載せます。「相談」になった申請は載せません）。<br>
       ※ Excelには「職員別集計」と「取得明細」の2枚のシートが入ります。時間休は「1日の所定時間」で日数に直して期間計に含めます（8時間勤務なら1時間＝0.125日）。<br>
-      ※ 忌引（就業規則の特別休暇・有給）は期間計に含めますが、有給残・5日義務には数えません。</div>
+      ※ 忌引（就業規則の特別休暇・有給）は期間計に含めますが、有給残・5日義務には数えません。<br>
+      ※ 残業は休みとは別に、受付済の時間を「残業（時間）」に出します。Excelには「残業明細」のシートも入ります。</div>
     </div>
     <!-- 職員残日数 -->
     <!-- 取得の記録（2026-12-09 v3.9）：入職からの取得の記録／職員が入力した過去の取得の確認 -->
@@ -568,6 +569,7 @@ function renderKCal(){
   const byDay = {};
   DB.getRequests().forEach(r=>{
     if(r.status!=='申請中' && r.status!=='承認済') return;
+    if(r.category==='残業') return;   // 残業は休みではない（2026-12-10）
     if(staffIds.size && !staffIds.has(String(r.staffId))) return;
     const d = parseInDate(String(r.date||'').slice(0,10));
     if(!d || d.slice(0,7)!==ym) return;
@@ -624,7 +626,7 @@ function renderPending(){
     <tr>
       <td style="font-weight:500">${r.name}</td>
       <td>${r.date}</td>
-      <td>${r.category==='忌引'?'<span class="sbadge" style="background:#eceff1;color:#455a64;font-size:12px">🕊️ 忌引</span> ':''}${r.type}（${r.days}日）${clashHtml}</td>
+      <td>${r.category==='忌引'?'<span class="sbadge" style="background:#eceff1;color:#455a64;font-size:12px">🕊️ 忌引</span> ':r.category==='残業'?'<span class="sbadge" style="background:#fff3e0;color:#b45309;font-size:12px">⏱️ 残業</span> ':''}${reqKindText(r)}${clashHtml}</td>
       <td style="font-size:14px">${s&&s.grantDate?s.grantDate:'—'}</td>
       <td style="font-size:14px;color:var(--tm)">${r.createdAt}</td>
       <td style="font-size:14px;color:var(--ts)">${r.memo||'—'}</td>
@@ -665,7 +667,7 @@ function renderAll(){
   if(!reqs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty">該当する申請がありません</td></tr>`; return; }
   tbody.innerHTML=reqs.map(r=>{
     const cls=r.status==='承認済'?'s-ok':r.status==='却下'?'s-sodan':'s-pend';
-    const catB2 = r.category==='夏期'?'<span class="sbadge" style="background:#fff0f7;color:#ff69b4;font-size:12px">☀️</span> ':r.category==='時間単位'?'<span class="sbadge" style="background:#eef3ff;color:#4169e1;font-size:12px">⏰ 時間休</span> ':r.category==='忌引'?'<span class="sbadge" style="background:#eceff1;color:#455a64;font-size:12px">🕊️ 忌引</span> ':''; return `<tr><td style="font-weight:500">${r.name}</td><td>${r.date}</td><td>${catB2}${r.type}（${r.days}日）</td><td style="font-size:14px;color:var(--tm)">${r.createdAt}</td><td style="font-size:14px">${r.approver||'—'}</td><td><span class="sbadge ${cls}">${stLabel(r.status)}</span>${r.status==='却下'&&r.rejectedReason?`<div style="font-size:13px;color:var(--ts);margin-top:3px">${r.rejectedReason}</div>`:''}</td><td><button class="abtn abtn-ok" style="white-space:nowrap" onclick="openReqEdit('${r.id}')">✏️ 日付・種別</button></td></tr>`;
+    const catB2 = r.category==='夏期'?'<span class="sbadge" style="background:#fff0f7;color:#ff69b4;font-size:12px">☀️</span> ':r.category==='時間単位'?'<span class="sbadge" style="background:#eef3ff;color:#4169e1;font-size:12px">⏰ 時間休</span> ':r.category==='忌引'?'<span class="sbadge" style="background:#eceff1;color:#455a64;font-size:12px">🕊️ 忌引</span> ':r.category==='残業'?'<span class="sbadge" style="background:#fff3e0;color:#b45309;font-size:12px">⏱️ 残業</span> ':''; return `<tr><td style="font-weight:500">${r.name}</td><td>${r.date}</td><td>${catB2}${reqKindText(r)}</td><td style="font-size:14px;color:var(--tm)">${r.createdAt}</td><td style="font-size:14px">${r.approver||'—'}</td><td><span class="sbadge ${cls}">${stLabel(r.status)}</span>${r.status==='却下'&&r.rejectedReason?`<div style="font-size:13px;color:var(--ts);margin-top:3px">${r.rejectedReason}</div>`:''}</td><td><button class="abtn abtn-ok" style="white-space:nowrap" onclick="openReqEdit('${r.id}')">✏️ 日付・種別</button></td></tr>`;
   }).join('');
 }
 
@@ -784,12 +786,13 @@ function renderStaffTaken(s){
   }
   const sum = {有給:0, 夏期:0, 時間単位:0, 忌引:0};
   list.filter(r=>r.status==='承認済').forEach(r=>{ const c = r.category||'有給'; sum[c] = Math.round(((sum[c]||0) + (Number(r.days)||0))*1000)/1000; });
-  const catLabel = c => c==='夏期' ? '☀️ 夏期' : c==='時間単位' ? '⏰ 時間休' : c==='忌引' ? '🕊️ 忌引' : '📋 有給';
-  box.innerHTML = `<div class="sum">受付済みの合計：有給 ${sum['有給']}日 ／ 夏期 ${sum['夏期']}日 ／ 時間休 ${sum['時間単位']}日${sum['忌引']?` ／ 忌引 ${sum['忌引']}日`:''}</div>`
+  const catLabel = c => c==='夏期' ? '☀️ 夏期' : c==='時間単位' ? '⏰ 時間休' : c==='忌引' ? '🕊️ 忌引' : c==='残業' ? '⏱️ 残業' : '📋 有給';
+  const zgSum = _r3(list.filter(r=>r.status==='承認済' && r.category==='残業').reduce((a,r)=>a+zgHoursOf(r),0));
+  box.innerHTML = `<div class="sum">受付済みの合計：有給 ${sum['有給']}日 ／ 夏期 ${sum['夏期']}日 ／ 時間休 ${sum['時間単位']}日${sum['忌引']?` ／ 忌引 ${sum['忌引']}日`:''}${zgSum?` ／ 残業 ${zgSum}時間`:''}</div>`
     + '<table>' + list.map(r=>`<tr>
         <td style="white-space:nowrap;font-weight:600">${showDate(r.date)||r.date}</td>
         <td>${catLabel(r.category)}</td>
-        <td>${r.type}（${r.days}日）</td>
+        <td>${reqKindText(r)}</td>
         <td><span class="sbadge ${r.status==='承認済'?'s-ok':'s-pend'}">${stLabel(r.status)}</span></td>
         <td style="text-align:right"><button class="re-btn" onclick="openReqEdit('${r.id}')">変更</button></td>
       </tr>`).join('') + '</table>';
@@ -902,6 +905,7 @@ function updateReqEditPreview(){
 function openReqEdit(id){
   const r = DB.getRequests().find(x=>x.id===id);
   if(!r) return;
+  if(r.category==='残業'){ alert('残業の申請は、ここでは変更できません。\n直す必要があるときは「相談」で戻して、職員に出し直してもらってください。'); return; }
   _reId = id;
   document.getElementById('reInfo').innerHTML =
     `<div class="modal-row"><span class="modal-key">氏名</span><span class="modal-val">${r.name}</span></div>`+
@@ -991,8 +995,10 @@ async function directApprove(reqId, btn){
 function dayClashOf(req, onlyApproved){
   const isFull = x => String(x||'').indexOf('全日')===0;
   const half = x => String(x||'').indexOf('午前')>=0 ? '午前' : String(x||'').indexOf('午後')>=0 ? '午後' : '';
+  if(req.category==='残業') return null;   // 残業は休みではないので重なりを見ない（2026-12-10）
   let total = Number(req.days)||0;
   for(const r of DB.getRequests()){
+    if(r.category==='残業') continue;
     if(r.id===req.id && r.date===req.date && r.createdAt===req.createdAt) continue;
     if(String(r.staffId)!==String(req.staffId) || r.date!==req.date) continue;
     if(onlyApproved ? r.status!=='承認済' : (r.status!=='申請中' && r.status!=='承認済')) continue;
@@ -1191,6 +1197,12 @@ const SHIME_DAY_KEY = 'uq_shime_day_' + GARDEN_KEY;
 const DOW_JP = ['日','月','火','水','木','金','土'];
 function _iso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function _r3(n){ return Math.round((Number(n)||0)*1000)/1000; }
+// 残業（2026-12-10）：種別「残業 17:30〜18:45」から時間を出す
+function zgHoursOf(r){
+  const m = String((r&&r.type)||'').match(/(\d{1,2}):(\d{2})\s*[〜~～-]\s*(\d{1,2}):(\d{2})/);
+  if(!m) return 0; const a=(+m[1])*60+(+m[2]), b=(+m[3])*60+(+m[4]); return b>a ? (b-a)/60 : 0;
+}
+function reqKindText(r){ return r.category==='残業' ? `${r.type}（${zgHoursOf(r)}時間）` : `${r.type}（${r.days}日）`; }
 function getShimeDay(){ const v = Number(document.getElementById('shimeDay').value); return isNaN(v) ? 15 : v; }
 // 締め月（y年m月, mは1〜12）と締め日から期間を返す。締め日0＝末日締め
 function shimePeriod(y, m, day){
@@ -1249,13 +1261,15 @@ function calcShime(){
       const m = String(r.type||'').match(/(\d+(?:\.\d+)?)\s*時間/);
       return a + (m ? Number(m[1]) : (Number(r.days)||0)*hpd);
     },0));
-    const dates = ok.map(r=>{
+    // 残業（2026-12-10）：休みとは別に、受付済の時間を合計する
+    const zgH = _r3(ok.filter(r=>r.category==='残業').reduce((a,r)=>a+zgHoursOf(r),0));
+    const dates = ok.filter(r=>r.category!=='残業').map(r=>{
       const d = parseInDate(String(r.date).slice(0,10));
       const [,mm,dd] = d.split('-');
       const tag = r.category==='時間単位' ? `(${r.type})` : r.category==='夏期' ? '(夏)' : r.category==='忌引' ? '(忌)' : r.type==='全日' ? '' : r.type.indexOf('午前')>=0 ? '(前半)' : r.type.indexOf('午後')>=0 ? '(後半)' : '';
       return `${+mm}/${+dd}${tag}`;
     });
-    return { s, yu, hrHours: hrH, hrDays: hr, su, kb, total: _r3(yu+hr+su+kb), dates, pending: mine.filter(r=>r.status==='申請中').length };
+    return { s, yu, hrHours: hrH, hrDays: hr, su, kb, total: _r3(yu+hr+su+kb), dates, zgH, pending: mine.filter(r=>r.status==='申請中').length };
   });
   return { y, m, day, from: p.from, to: p.to, fromS, toS, reqs, rows };
 }
@@ -1269,7 +1283,7 @@ function renderShime(){
   if(pend){ w.style.display='block'; w.textContent = `⚠️ この期間に受付待ちの申請が${pend}件あります。締めの前に「受付待ち」から受付・相談を済ませてください（申請中は集計に入りません）。`; }
   else w.style.display='none';
   const tbody = document.getElementById('shimeBody');
-  if(!c.rows.length){ tbody.innerHTML = `<tr><td colspan="10" class="empty">${_staffLoaded?'この園の職員が登録されていません':'読み込み中...'}</td></tr>`; return; }
+  if(!c.rows.length){ tbody.innerHTML = `<tr><td colspan="11" class="empty">${_staffLoaded?'この園の職員が登録されていません':'読み込み中...'}</td></tr>`; return; }
   const z = v => v ? v : '<span style="color:var(--tm)">0</span>';
   tbody.innerHTML = c.rows.map(x=>`<tr>
     <td style="font-weight:500">${x.s.name}${x.pending?` <span class="sbadge s-pend">申請中${x.pending}</span>`:''}</td>
@@ -1282,6 +1296,7 @@ function renderShime(){
     <td style="font-size:14px;color:var(--ts)">${x.dates.join('、')||'—'}</td>
     <td class="num">${DB.getRemain(x.s)}日</td>
     <td><span class="sbadge ${DB.getObligDone(x.s)?'s-ok':'s-pend'}">${DB.getObligDone(x.s)?'✓ 達成':'未達成'}</span></td>
+    <td class="num">${z(x.zgH)}</td>
   </tr>`).join('');
 }
 function loadExcelJS(){
@@ -1330,22 +1345,23 @@ function buildShimeWorkbook(XL, c, gardenName, hojin){
   // シート1：職員別集計
   const ws1 = wb.addWorksheet('職員別集計');
   setup(ws1, `有給休暇 月次締め一覧（${c.y}年${c.m}月分）`,
-    ['氏名','雇用形態','有給\n（日）','時間休\n（時間）','夏期\n（日）','忌引\n（日）','期間計\n（日）','取得日','有給残\n（出力時点）','5日義務','申請中\n（件）'],
-    [18,10,9,10,9,9,9,40,15,10,9]);
+    ['氏名','雇用形態','有給\n（日）','時間休\n（時間）','夏期\n（日）','忌引\n（日）','期間計\n（日）','取得日','有給残\n（出力時点）','5日義務','申請中\n（件）','残業\n（時間）'],
+    [18,10,9,10,9,9,9,40,15,10,9,10]);
   const tot = {yu:0, hr:0, su:0, kb:0, total:0};
   c.rows.forEach(x=>{
     const isPart = x.s.type==='パート';
     const row = ws1.addRow([x.s.name, x.s.type, x.yu, isPart?'対象外':x.hrHours, x.su, x.kb, x.total,
-      x.dates.join('、'), DB.getRemain(x.s), DB.getObligDone(x.s)?'達成':'未達成', x.pending||'']);
-    styleBody(row, [3,4,5,6,7,9,11]);
+      x.dates.join('、'), DB.getRemain(x.s), DB.getObligDone(x.s)?'達成':'未達成', x.pending||'', x.zgH]);
+    styleBody(row, [3,4,5,6,7,9,11,12]);
+    row.getCell(12).numFmt='0.##';
     [3,5,6,7,9].forEach(i=>row.getCell(i).numFmt='0.###');
     if(!isPart) row.getCell(4).numFmt='0.##';
-    tot.yu+=x.yu; tot.hr+=isPart?0:x.hrHours; tot.su+=x.su; tot.kb+=x.kb; tot.total+=x.total;
+    tot.yu+=x.yu; tot.hr+=isPart?0:x.hrHours; tot.su+=x.su; tot.kb+=x.kb; tot.total+=x.total; tot.zg=(tot.zg||0)+x.zgH;
   });
-  const tr = ws1.addRow(['合計','', _r3(tot.yu), _r3(tot.hr), _r3(tot.su), _r3(tot.kb), _r3(tot.total), '', '', '', '']);
-  styleBody(tr, [3,4,5,6,7,9,11]);
+  const tr = ws1.addRow(['合計','', _r3(tot.yu), _r3(tot.hr), _r3(tot.su), _r3(tot.kb), _r3(tot.total), '', '', '', '', _r3(tot.zg||0)]);
+  styleBody(tr, [3,4,5,6,7,9,11,12]);
   tr.eachCell({includeEmpty:true}, cell=>{ cell.font={name:FONT,size:12,bold:true}; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}}; });
-  [3,4,5,6,7].forEach(i=>tr.getCell(i).numFmt='0.###');
+  [3,4,5,6,7].forEach(i=>tr.getCell(i).numFmt='0.###'); tr.getCell(12).numFmt='0.##';
   const n1 = ws1.addRow([]); 
   const n2 = ws1.addRow(['※ 受付済みの申請のみ集計。時間休は1日の所定時間で日数に直して期間計に含む（8時間勤務なら1時間＝0.125日）。申請中は「取得明細」シートを参照。']);
   n2.font = {name:FONT, size:12};
@@ -1357,7 +1373,7 @@ function buildShimeWorkbook(XL, c, gardenName, hojin){
     ['氏名','取得日','曜日','区分','種別','日数','状態','受付者','受付日時','メモ'],
     [18,13,7,10,14,8,10,14,19,30]);
   const order = {}; DB.getStaff().forEach((s,i)=>order[s.id]=i);
-  const list = [...c.reqs].sort((a,b)=> ((order[a.staffId]??999)-(order[b.staffId]??999)) || String(a.date).localeCompare(String(b.date)));
+  const list = c.reqs.filter(r=>r.category!=='残業').sort((a,b)=> ((order[a.staffId]??999)-(order[b.staffId]??999)) || String(a.date).localeCompare(String(b.date)));
   if(!list.length){
     const r = ws2.addRow(['この期間の取得はありません']); r.font={name:FONT,size:12};
   }
@@ -1372,6 +1388,26 @@ function buildShimeWorkbook(XL, c, gardenName, hojin){
     [2,3,4,7].forEach(i=>row.getCell(i).alignment={vertical:'middle',horizontal:'center'});
     if(r.status==='申請中') row.eachCell({includeEmpty:true}, cell=>{ cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF4D6'}}; });
   });
+  // シート3：残業明細（2026-12-10）
+  const ws3 = wb.addWorksheet('残業明細');
+  setup(ws3, `残業 明細（${c.y}年${c.m}月分）`,
+    ['氏名','残業した日','曜日','開始','終了','時間','理由','状態','受付者','受付日時'],
+    [18,13,7,9,9,8,34,10,14,19]);
+  const zl = c.reqs.filter(r=>r.category==='残業').sort((a,b)=> ((order[a.staffId]??999)-(order[b.staffId]??999)) || String(a.date).localeCompare(String(b.date)));
+  if(!zl.length){ const r = ws3.addRow(['この期間の残業はありません']); r.font={name:FONT,size:12}; }
+  zl.forEach(r=>{
+    const iso = parseInDate(String(r.date).slice(0,10));
+    const d = iso ? new Date(iso+'T00:00:00') : null;
+    const tm = String(r.type||'').match(/(\d{1,2}:\d{2})\s*[〜~～-]\s*(\d{1,2}:\d{2})/) || [];
+    const row = ws3.addRow([r.name, d?`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`:r.date, d?DOW_JP[d.getDay()]:'',
+      tm[1]||'', tm[2]||'', zgHoursOf(r), r.memo||'', stLabel(r.status), r.approver||'', r.approvedAt||'']);
+    styleBody(row, [6]);
+    row.getCell(6).numFmt='0.##';
+    [2,3,4,5,8].forEach(i=>row.getCell(i).alignment={vertical:'middle',horizontal:'center'});
+    if(r.status==='申請中') row.eachCell({includeEmpty:true}, cell=>{ cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF4D6'}}; });
+  });
+  const zn = ws3.addRow(['※ 受付済の残業の合計は「職員別集計」の「残業（時間）」。申請中は色付きで載せている（合計には入らない）。']);
+  zn.font = {name:FONT, size:12};
   return wb;
 }
 async function exportShimeXlsx(){
