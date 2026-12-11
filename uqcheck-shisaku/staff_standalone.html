@@ -266,7 +266,7 @@ html.law-y .date-chip-x{color:#81c784}
 </head>
 <body>
 <!-- ★試作版（2026-12-11）：変更・取消の流れを試すための版。操作はこの端末の中だけで再現し、本番のデータは変えない（sim.js） -->
-<div id="simBanner" style="background:#fff3cd;color:#000;border-bottom:2px solid #f0c050;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;line-height:1.5">🧪 試作版：取消・変更の操作は<u>この端末の中だけ</u>で試せます（本番のデータは変わりません）<button onclick="SIM.reset()" style="margin-left:8px;font:inherit;font-size:13px;padding:2px 10px;border:1.5px solid #c9a227;background:#fff;border-radius:6px;cursor:pointer">試した操作をリセット</button></div>
+<div id="simBanner" style="background:#fff3cd;color:#000;border-bottom:2px solid #f0c050;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;line-height:1.5">🧪 試作版：取消・変更の操作は<u>この端末の中だけ</u>で試せます（本番のデータは変わりません）<button onclick="switchStaff()" style="margin-left:8px;font:inherit;font-size:13px;padding:2px 10px;border:1.5px solid #c9a227;background:#fff;border-radius:6px;cursor:pointer">職員を選び直す</button><button onclick="SIM.reset()" style="margin-left:8px;font:inherit;font-size:13px;padding:2px 10px;border:1.5px solid #c9a227;background:#fff;border-radius:6px;cursor:pointer">試した操作をリセット</button></div>
 
 
 
@@ -1193,6 +1193,7 @@ function getPinSessionForMyGarden(){
   return found;
 }
 function tryPinAutoLogin(){
+  if(window._manualPick) return false;   // 「職員を選び直す」を押した後は、自動ログインで戻さない
   const pin = getPinSessionForMyGarden();
   if(!pin) return false;
   const n = normStaffName(pin.name);
@@ -1232,6 +1233,12 @@ function showMain(){
   updateRemainPreview();
 }
 
+// 2026-12-11：ログアウトボタンの代わりに、本部閲覧中・試作版では「職員を選び直す」から職員選択に戻れるようにする
+function switchStaff(){
+  window._manualPick = true;
+  logout();
+  window.scrollTo(0,0);
+}
 function logout(){
   try{ localStorage.removeItem('ym_login'); }catch(e){}
   me=null;
@@ -2123,7 +2130,8 @@ async function submitApply(){
 
   var bar = document.createElement('div');
   bar.className = 'hv-bar';
-  bar.innerHTML = '<span class="hv-tag">本部閲覧中</span><span class="hv-note">見るだけです。職員を選ぶと、その人の有給を確認できます。申請は送られません。</span>';
+  bar.innerHTML = '<span class="hv-tag">本部閲覧中</span><span class="hv-note">見るだけです。職員を選ぶと、その人の有給を確認できます。申請は送られません。</span>'
+    + '<button type="button" onclick="switchStaff()" style="margin-left:auto;font:inherit;font-size:14px;font-weight:700;padding:4px 12px;border-radius:8px;border:none;background:#fff;color:#1b2340;cursor:pointer">職員を選び直す</button>';
   document.body.insertBefore(bar, document.body.firstChild);
 
   // 2026-12-09：本部閲覧中にパソコンの広い画面（新しいタブ）で開いたときは、スマホの幅で真ん中に表示する

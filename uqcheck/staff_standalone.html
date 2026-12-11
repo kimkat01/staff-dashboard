@@ -1153,6 +1153,7 @@ function getPinSessionForMyGarden(){
   return found;
 }
 function tryPinAutoLogin(){
+  if(window._manualPick) return false;   // 「職員を選び直す」を押した後は、自動ログインで戻さない
   const pin = getPinSessionForMyGarden();
   if(!pin) return false;
   const n = normStaffName(pin.name);
@@ -1192,6 +1193,12 @@ function showMain(){
   updateRemainPreview();
 }
 
+// 2026-12-11：ログアウトボタンの代わりに、本部閲覧中・試作版では「職員を選び直す」から職員選択に戻れるようにする
+function switchStaff(){
+  window._manualPick = true;
+  logout();
+  window.scrollTo(0,0);
+}
 function logout(){
   try{ localStorage.removeItem('ym_login'); }catch(e){}
   me=null;
@@ -1978,7 +1985,8 @@ async function submitApply(){
 
   var bar = document.createElement('div');
   bar.className = 'hv-bar';
-  bar.innerHTML = '<span class="hv-tag">本部閲覧中</span><span class="hv-note">見るだけです。職員を選ぶと、その人の有給を確認できます。申請は送られません。</span>';
+  bar.innerHTML = '<span class="hv-tag">本部閲覧中</span><span class="hv-note">見るだけです。職員を選ぶと、その人の有給を確認できます。申請は送られません。</span>'
+    + '<button type="button" onclick="switchStaff()" style="margin-left:auto;font:inherit;font-size:14px;font-weight:700;padding:4px 12px;border-radius:8px;border:none;background:#fff;color:#1b2340;cursor:pointer">職員を選び直す</button>';
   document.body.insertBefore(bar, document.body.firstChild);
 
   // 2026-12-09：本部閲覧中にパソコンの広い画面（新しいタブ）で開いたときは、スマホの幅で真ん中に表示する
