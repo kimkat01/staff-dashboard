@@ -213,7 +213,37 @@ html.law-y .ni.active{box-shadow:inset 0 3px 0 #43a047}
 .cat-tab{flex:1;padding:9px 6px;text-align:center;font-size:15px;color:#000;cursor:pointer;border-radius:8px;font-weight:500}
 /* 忌引（2026-12-02）：タブが4つになるので、スマホ幅では2段にする */
 @media (max-width:480px){ .cat-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px} }
+/* 残業（2026-12-10）：タブが5つになるので、スマホ幅では3列×2段にする */
+@media (max-width:480px){ .cat-tabs{grid-template-columns:1fr 1fr 1fr} .cat-tab{font-size:14px;padding:9px 2px} }
+.s-zangyo{background:#fff3e0;color:#b45309}
+.zg-times{display:flex;align-items:center;gap:8px}
+.zg-times select{flex:1}
+.zg-sum{margin-top:8px;font-size:15px;font-weight:700;color:#000}
 .s-kibiki{background:#eceff1;color:#455a64}
+/* 申請の取消・変更のお願い（2026-12-11） */
+.s-cancel{background:#eeeeee;color:#555}
+.hist-item.is-cancel{opacity:.6}
+.hist-item.has-act{flex-wrap:wrap}
+.h-acts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.h-acts button{font:inherit;font-size:14px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;border:1.5px solid #4169e1;background:#fff;color:#4169e1}
+.h-acts button.h-danger{border-color:#c0392b;color:#c0392b}
+.h-note{flex-basis:100%;font-size:14px;line-height:1.5;margin-top:8px;padding:7px 10px;border-radius:8px;background:#f4f6fb}
+.h-note.chg{background:#fff8e6;color:#7a4a00}
+.h-note.ok{background:#e8f5ef;color:#14603a}
+.h-note.sodan{background:#f3ecfb;color:#5e2d91}
+.chg-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:none;align-items:flex-end;justify-content:center}
+.chg-modal.open{display:flex}
+.chg-box{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:18px 18px 24px;max-height:90vh;overflow:auto}
+.chg-title{font-size:18px;font-weight:800;margin-bottom:4px}
+.chg-target{font-size:15px;margin-bottom:12px;color:#000}
+.chg-opt{border:1.5px solid #bdbdbd;border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer}
+.chg-opt.on{border-color:#4169e1;background:#eef3ff}
+.chg-opt-h{font-size:16px;font-weight:700}
+.chg-opt-b{margin-top:8px;display:none}
+.chg-opt.on .chg-opt-b{display:block}
+.chg-opt select,.chg-opt input,.chg-reason{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid #bdbdbd;border-radius:9px;background:#fff}
+.chg-btns{display:flex;gap:10px;margin-top:14px}
+.chg-btns button{flex:1;font:inherit;font-size:16px;font-weight:700;padding:12px;border-radius:10px;border:none;cursor:pointer}
 .kb-box{background:#f5f7f8;border:1px solid #e3e7ea;border-radius:8px;padding:10px 12px;font-size:14px;color:#000;margin-top:8px;line-height:1.6}
 .cat-tab.active{background:#fff;color:#000;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
 </style>
@@ -235,8 +265,9 @@ html.law-y .date-chip-x{color:#81c784}
 </style>
 </head>
 <body>
-<!-- ★試作版（2026-12-09）：本番データを「見るだけ」。申請・受付などの書き込みは止めてある -->
-<div style="background:#fff3cd;color:#000;border-bottom:2px solid #f0c050;padding:8px 12px;font-size:14px;font-weight:700;text-align:center">🧪 試作版（見るだけ）：本番のデータを表示していますが、申請の送信はできません</div>
+<!-- ★試作版（2026-12-11）：変更・取消の流れを試すための版。操作はこの端末の中だけで再現し、本番のデータは変えない（sim.js） -->
+<div id="simBanner" style="background:#fff3cd;color:#000;border-bottom:2px solid #f0c050;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;line-height:1.5">🧪 試作版：取消・変更の操作は<u>この端末の中だけ</u>で試せます（本番のデータは変わりません）<button onclick="SIM.reset()" style="margin-left:8px;font:inherit;font-size:13px;padding:2px 10px;border:1.5px solid #c9a227;background:#fff;border-radius:6px;cursor:pointer">試した操作をリセット</button></div>
+
 
 
 <div class="hd">
@@ -372,6 +403,7 @@ html.law-y .date-chip-x{color:#81c784}
       <div class="cat-tab" id="catTabSummer" onclick="setCat('夏期',this)">☀️ 夏季休暇</div>
       <div class="cat-tab" id="catTabHour" onclick="setCat('時間単位',this)">⏰ 時間休</div>
       <div class="cat-tab" id="catTabKibiki" onclick="setCat('忌引',this)">🕊️ 忌引</div>
+      <div class="cat-tab" id="catTabZangyo" onclick="setCat('残業',this)">⏱️ 残業</div>
     </div>
     <div class="form-section">
       <!-- 忌引（2026-12-02）：亡くなった方と亡くなった日。日数の上限は就業規則「特別休暇」のとおり -->
@@ -390,7 +422,7 @@ html.law-y .date-chip-x{color:#81c784}
         <div class="kb-box" id="kibikiInfo">続柄と亡くなった日を入れてから、休む日をカレンダーで選んでください。</div>
       </div>
       <div class="form-row" id="dateRow">
-        <div class="f-label">取得したい日をタップして選択（複数選択可）</div>
+        <div class="f-label" id="dateLabel">取得したい日をタップして選択（複数選択可）</div>
         <div style="font-size:14px;color:#000;margin:-2px 0 8px">※申請し忘れた過去の日も、前月1日までさかのぼって申請できます（‹ で前月へ）</div>
         <div class="cal-wrap">
           <div class="cal-head">
@@ -404,6 +436,16 @@ html.law-y .date-chip-x{color:#81c784}
         <div class="cal-who" id="calWho"></div>
         <div id="multiDateChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px"></div>
         <div style="font-size:14px;color:#000;margin-top:8px" id="multiDayPreview">まだ日付が選択されていません</div>
+      </div>
+      <!-- 残業（2026-12-10）：始まりと終わりの時刻（15分単位）。事前の申請も、あとからの申請もできる -->
+      <div class="form-row" id="zangyoRow" style="display:none">
+        <div class="f-label">残業の時間（15分単位）</div>
+        <div class="zg-times">
+          <select class="f-input" id="zgStart" onchange="onZangyoChange()"></select>
+          <span style="font-size:16px">〜</span>
+          <select class="f-input" id="zgEnd" onchange="onZangyoChange()"></select>
+        </div>
+        <div class="zg-sum" id="zgSum"></div>
       </div>
       <div class="form-row" id="hourRow" style="display:none">
         <div class="f-label">取得時間数</div>
@@ -419,10 +461,10 @@ html.law-y .date-chip-x{color:#81c784}
         </div>
       </div>
       <div class="form-row">
-        <div class="f-label">メモ（任意）</div>
+        <div class="f-label" id="memoLabel">メモ（任意）</div>
         <input type="text" class="f-input" id="applyMemo" placeholder="例：私用のため">
       </div>
-      <div class="form-row">
+      <div class="form-row" id="remainRow">
         <div class="f-label">申請後の残日数</div>
         <div class="remain-preview" id="remainPreview"></div>
       </div>
@@ -589,6 +631,19 @@ const API = {
   },
   async addLeaveHistory(data) {
     try { return await this.jsonp({action:'addLeaveHistory', data: JSON.stringify(data)}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
+  // 申請の取消・変更のお願い（2026-12-11 v4.1）
+  async cancelRequest(reqId) {
+    try { return await this.jsonp({action:'cancelRequest', reqId, staffId: me.id, garden: MY_GARDEN}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
+  async requestChange(reqId, data) {
+    try { return await this.jsonp({action:'requestChange', reqId, staffId: me.id, garden: MY_GARDEN, data: JSON.stringify(data)}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
+  async withdrawChange(reqId) {
+    try { return await this.jsonp({action:'withdrawChange', reqId, staffId: me.id, garden: MY_GARDEN}); }
     catch(e) { return {ok:false, error:e.message}; }
   },
   async cancelLeaveHistory(id, staffId) {
@@ -937,7 +992,7 @@ async function loadGardenCal(){
   const to   = `${y}-${pad2(m+1)}-${pad2(new Date(y, m+1, 0).getDate())}`;
   try{
     let r = await API.jsonp({action:'getGardenCalendar', garden: MY_GARDEN, from, to});
-    // ★試作版：GASがまだ古い（getGardenCalendar が無い）ときは、今ある getRequests から同じ形を作る
+    // GASが古い（getGardenCalendar が無い）ときは、今ある getRequests から同じ形を作る
     if(!r || !r.ok){
       const all = await API.jsonp({action:'getRequests', staffId:''});
       if(!all || !all.ok) return;
@@ -1310,14 +1365,119 @@ function stLabel(st){ return st==='承認済' ? '受付済' : st==='却下' ? '�
 async function renderHistory(){
   if(!me) return;
   const el = document.getElementById('histList');
-  // ★デモ固定：ローカルのダミーデータから履歴を表示（GASへは接続しない）
   const reqs = DB.getRequests().filter(r=>r.staffId===me.id);
   if(!reqs.length){ el.innerHTML='<div style="text-align:center;color:#000;font-size:15px;padding:40px 0">申請履歴はありません</div>'; return; }
-  el.innerHTML = reqs.map(r=>{
-    const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':r.category==='忌引'?'s-kibiki':'s-ok'):r.status==='却下'?'s-sodan':'s-pend';
-    const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':r.category==='忌引'?'🕊️ 忌引':'📋 有給';
-    return `<div class="hist-item"><div><div class="h-date">${r.date} ${r.type||''}</div><div class="h-sub">${cat} ／ ${r.createdAt}</div>${r.status==='却下'?`<div class="h-sub" style="color:#7b3fb5">💬 園長から相談があります${r.rejectedReason?'：'+r.rejectedReason:''}（園長と話して、必要なら別の日で申請し直してください）</div>`:''}</div><span class="sbadge ${cls}">${stLabel(r.status)}</span></div>`;
-  }).join('');
+  el.innerHTML = reqs.map(histItemHtml).join('');
+}
+// 申請1件の表示（2026-12-11：状態に合わせて 取消・変更のボタンを出す）
+//  ・申請中 … 「取り消す」「日付・種別を変える」（園長がまだ見ていないので、その場で取り消せる）
+//  ・受付済 … 「変更・取消をお願いする」（園長が受付するまでは元の予定のまま）
+//  ・相談   … 「別の日で申請し直す」
+function histItemHtml(r){
+  const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':r.category==='忌引'?'s-kibiki':r.category==='残業'?'s-zangyo':'s-ok'):r.status==='却下'?'s-sodan':r.status==='取消'?'s-cancel':'s-pend';
+  const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':r.category==='忌引'?'🕊️ 忌引':r.category==='残業'?`⏱️ 残業 ${zangyoHoursOfType(r.type)}時間${r.memo?'（'+calEsc(r.memo)+'）':''}`:'📋 有給';
+  const id = calEsc(r.id);
+  let notes = '', acts = '';
+  if(r.status==='却下'){
+    notes += `<div class="h-note sodan">💬 園長から相談があります${r.rejectedReason?'：'+calEsc(r.rejectedReason):''}（園長と話して、必要なら別の日で申請し直してください）</div>`;
+    acts = `<button onclick="goApplyAgain()">別の日で申請し直す</button>`;
+  }
+  if(r.change){
+    notes += `<div class="h-note chg">📝 変更のお願い中：<b>${calEsc(chgTextOf(r, r.change))}</b>${r.change.reason?'（'+calEsc(r.change.reason)+'）':''}<br>園長の受付を待っています。受付されるまでは元の予定のままです。</div>`;
+    acts = `<button class="h-danger" onclick="withdrawChg('${id}')">お願いを取り下げる</button>`;
+  } else if(r.status==='承認済'){
+    acts = `<button onclick="openChg('${id}')">変更・取消をお願いする</button>`;
+  } else if(r.status==='申請中'){
+    acts = `<button class="h-danger" onclick="cancelMyReq('${id}')">取り消す</button>`
+         + (r.category!=='残業' ? `<button onclick="cancelAndReapply('${id}')">日付・種別を変える</button>` : '');
+  }
+  if(r.reply){
+    const p = r.reply, who = p.by ? '（'+calEsc(p.by)+'）' : '';
+    if(p.result==='受付') notes += `<div class="h-note ok">✅ 変更のお願いを受け付けました${who}：${calEsc(p.text||'')}</div>`;
+    else if(p.result==='相談') notes += `<div class="h-note sodan">💬 変更のお願い（${calEsc(p.text||'')}）について、園長から相談があります${p.reason?'：'+calEsc(p.reason):''}<br>予定は元のままです。</div>`;
+    else if(p.result==='園長が変更') notes += `<div class="h-note">✏️ 園長が変更しました${who}：${calEsc(p.text||'')}</div>`;
+    else if(p.result==='園長が取消') notes += `<div class="h-note">🗑️ 園長が取り消しました${who}${p.reason?'：'+calEsc(p.reason):''}</div>`;
+  }
+  const has = notes || acts;
+  return `<div class="hist-item${r.status==='取消'?' is-cancel':''}${has?' has-act':''}"><div><div class="h-date">${r.date} ${r.type||''}</div><div class="h-sub">${cat} ／ ${r.createdAt}</div></div><span class="sbadge ${cls}">${stLabel(r.status)}</span>${notes}${acts?`<div class="h-acts">${acts}</div>`:''}</div>`;
+}
+function chgMd(d){ const m=String(d||'').match(/^\d{4}[-\/](\d{1,2})[-\/](\d{1,2})/); return m ? `${Number(m[1])}/${Number(m[2])}` : String(d||''); }
+function chgTextOf(r, ch){
+  if(!ch) return '';
+  if(ch.kind==='cancel') return '取り消し';
+  if(ch.kind==='type') return `${r.type} → ${ch.type}`;
+  if(ch.kind==='date') return `${chgMd(r.date)} → ${chgMd(ch.date)}`;
+  return '';
+}
+function goApplyAgain(){
+  const nav = document.querySelector(".ni[onclick*=\"'apply'\"]");
+  showPage('apply', nav);
+  window.scrollTo(0,0);
+}
+async function afterChg(msg){
+  showToast(msg);
+  try{ await syncProd(); }catch(e){}
+  renderHistory();
+  try{ loadGardenCal(); }catch(e){}
+}
+async function cancelMyReq(id){
+  const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  if(!confirm(`${r.date} ${r.type||''} の申請を取り消しますか？\n（まだ受付されていないので、すぐに取り消せます）`)) return;
+  const res = await API.cancelRequest(id);
+  if(!res || !res.ok){ showToast((res && res.error) || '取り消せませんでした'); return; }
+  afterChg('申請を取り消しました');
+}
+async function cancelAndReapply(id){
+  const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  if(!confirm(`${r.date} ${r.type||''} の申請を取り消して、申請の画面に進みます。\n新しい日付・種別で申請し直してください。`)) return;
+  const res = await API.cancelRequest(id);
+  if(!res || !res.ok){ showToast((res && res.error) || '取り消せませんでした'); return; }
+  try{ await syncProd(); }catch(e){}
+  goApplyAgain();
+  showToast('取り消しました。新しい日を選んで申請してください');
+}
+async function withdrawChg(id){
+  if(!confirm('出した変更のお願いを取り下げますか？（予定は元のままです）')) return;
+  const res = await API.withdrawChange(id);
+  if(!res || !res.ok){ showToast((res && res.error) || '取り下げられませんでした'); return; }
+  afterChg('お願いを取り下げました');
+}
+// 変更・取消のお願い（受付済の休み）
+let _chgId = null, _chgKind = 'cancel';
+function openChg(id){
+  const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  _chgId = id;
+  document.getElementById('chgTarget').textContent = `対象：${r.date}　${r.type||''}`;
+  const isYukyu = (r.category||'有給')==='有給' && ['全日','午前半休','午後半休'].includes(r.type);
+  document.getElementById('chgOptType').style.display = isYukyu ? '' : 'none';
+  document.getElementById('chgOptDate').style.display = r.category==='残業' ? 'none' : '';
+  const sel = document.getElementById('chgType');
+  sel.innerHTML = ['全日','午前半休','午後半休'].filter(t=>t!==r.type).map(t=>`<option value="${t}">${t==='全日'?'1日（全日）':t}</option>`).join('');
+  const t = new Date(); document.getElementById('chgDate').min = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+  document.getElementById('chgDate').value = '';
+  document.getElementById('chgReason').value = '';
+  setChgKind('cancel');
+  document.getElementById('chgModal').classList.add('open');
+}
+function closeChg(){ document.getElementById('chgModal').classList.remove('open'); _chgId = null; }
+function setChgKind(k){
+  _chgKind = k;
+  ['cancel','type','date'].forEach(x=>document.getElementById('chgOpt'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on', x===k));
+}
+async function submitChg(){
+  if(!_chgId) return;
+  const data = { kind:_chgKind, reason: document.getElementById('chgReason').value.trim() };
+  if(_chgKind==='type') data.type = document.getElementById('chgType').value;
+  if(_chgKind==='date'){
+    data.date = document.getElementById('chgDate').value;
+    if(!data.date){ showToast('変更したい日を選んでください'); return; }
+  }
+  const btn = document.getElementById('chgSend'); btn.disabled = true; btn.textContent = '送信中…';
+  const res = await API.requestChange(_chgId, data);
+  btn.disabled = false; btn.textContent = 'お願いを送る';
+  if(!res || !res.ok){ showToast((res && res.error) || '送れませんでした'); return; }
+  closeChg();
+  afterChg('お願いを送りました。園長の受付をお待ちください');
 }
 
 
@@ -1529,6 +1689,14 @@ function setCat(cat,el){
   const isHour = cat==='時間単位';
   document.getElementById('hourRow').style.display = isHour ? '' : 'none';
   document.getElementById('kibikiRow').style.display = cat==='忌引' ? '' : 'none';
+  // 残業（2026-12-10）：時刻の入力を出し、理由を必須にする。残日数の欄は出さない
+  const isZg = cat==='残業';
+  document.getElementById('zangyoRow').style.display = isZg ? '' : 'none';
+  document.getElementById('remainRow').style.display = isZg ? 'none' : '';
+  document.getElementById('memoLabel').textContent = isZg ? '残業の理由（必須）' : 'メモ（任意）';
+  document.getElementById('applyMemo').placeholder = isZg ? '例：行事の準備のため' : '例：私用のため';
+  if(isZg) initZangyoTimes();
+  document.getElementById('dateLabel').textContent = isZg ? '残業する日をタップして選択（複数選択可）' : '取得したい日をタップして選択（複数選択可）';
   if(isHour){ const sme = getLatestMe(); if(sme) refreshHourOptions(sme); }
   multiDates = [];
   dateTypes = {};
@@ -1540,6 +1708,8 @@ function setCat(cat,el){
     ? '※ 時間休は1時間単位で取得できます（年5日分まで・有休の残日数からも引かれます）'
     : cat==='忌引'
     ? '※ 忌引休暇は就業規則の特別休暇（有給）です。年次有給休暇の残日数は減りません。あとからの申請もできます（亡くなった日から3ヶ月以内）'
+    : cat==='残業'
+    ? '※ 残業は事前に申請してください。急な残業は、あとから（前月1日まで）申請できます。有給の残日数は減りません'
     : '※ 選択した日それぞれが1件の申請として登録されます（第29条：1週間前までに申請）';
   updateRemainPreview();
 }
@@ -1617,7 +1787,9 @@ function updateRemainPreview(){
     ? `${cnt}日分：${multiDates.map(d=>d.slice(5).replace('-','/')).join('、')}`
     : 'まだ日付が選択されていません';
 
-  if(applyCategory==='忌引'){
+  if(applyCategory==='残業'){
+    onZangyoChange();
+  } else if(applyCategory==='忌引'){
     el.textContent = cnt>0 ? `有給の残日数は減りません（忌引休暇・${cnt}日分）` : '';
     renderKibikiInfo();
   } else if(applyCategory==='夏期'){
@@ -1648,6 +1820,7 @@ let _submitting = false;
 function applyTypeOf(d){
   if(applyCategory==='夏期') return '全日（夏季）';
   if(applyCategory==='忌引') return KIBIKI_TYPE;
+  if(applyCategory==='残業') return zangyoType();
   if(applyCategory==='時間単位') return applyHours+'時間';
   return dateTypes[d] || '全日';
 }
@@ -1662,11 +1835,13 @@ function findSameRequest(d){
 //  全日どうし・全日と半休・同じ半休はNG。午前半休＋午後半休、半休＋時間休（合わせて1日以内）はOK
 //  サーバー（GAS v3.7）でも同じチェックをしている
 function applyDaysOf(d){
+  if(applyCategory==='残業') return 0;
   if(applyCategory==='夏期' || applyCategory==='忌引') return 1;
   if(applyCategory==='時間単位'){ const s=getLatestMe(); return s ? hourDays(s, applyHours) : 0; }
   return (dateTypes[d]||'全日')==='全日' ? 1 : 0.5;
 }
 function findDayConflict(d){
+  if(applyCategory==='残業') return null;   // 残業は休みではないので重なりを見ない（2026-12-10）
   const t = String(applyTypeOf(d));
   const isFull = x => String(x||'').indexOf('全日')===0;
   const half = x => String(x||'').indexOf('午前')>=0 ? '午前' : String(x||'').indexOf('午後')>=0 ? '午後' : '';
@@ -1674,6 +1849,7 @@ function findDayConflict(d){
   for(const r of DB.getRequests()){
     if(String(r.staffId)!==String(me.id) || r.date!==d) continue;
     if(r.status!=='申請中' && r.status!=='承認済') continue;
+    if(r.category==='残業') continue;
     if(isFull(t) || isFull(r.type)) return r;
     if(half(t) && half(t)===half(r.type)) return r;
     total += Number(r.days)||0;
@@ -1681,7 +1857,42 @@ function findDayConflict(d){
   }
   return null;
 }
-const _catName = c => c==='夏期' ? '夏季休暇' : c==='時間単位' ? '時間休' : c==='忌引' ? '忌引休暇' : '有給';
+const _catName = c => c==='夏期' ? '夏季休暇' : c==='時間単位' ? '時間休' : c==='忌引' ? '忌引休暇' : c==='残業' ? '残業' : '有給';
+
+// ============================================================
+// 残業（2026-12-10追加・全園共通、パートも対象）
+//  ・始まり〜終わりの時刻を15分単位で選ぶ。種別は「残業 17:30〜18:45」、消化数は0（休みではない）
+//  ・理由は必須。事前の申請も、あとからの申請（前月1日まで）もできる
+//  ・サーバー（GAS v4.0）でも時刻と理由を確認している
+// ============================================================
+function zgOpts(from, to, sel){
+  let h = '';
+  for(let m=from; m<=to; m+=15){ const v = `${pad2(Math.floor(m/60))}:${pad2(m%60)}`; h += `<option value="${v}"${v===sel?' selected':''}>${v}</option>`; }
+  return h;
+}
+function initZangyoTimes(){
+  const a = document.getElementById('zgStart'), b = document.getElementById('zgEnd');
+  if(!a.options.length) a.innerHTML = zgOpts(5*60, 23*60+45, '17:30');
+  if(!b.options.length) b.innerHTML = zgOpts(5*60+15, 24*60, '18:30');
+  onZangyoChange();
+}
+function zgMin(v){ const m = String(v||'').match(/^(\d{1,2}):(\d{2})$/); return m ? (+m[1])*60 + (+m[2]) : NaN; }
+function zangyoHours(){
+  const a = zgMin(document.getElementById('zgStart').value), b = zgMin(document.getElementById('zgEnd').value);
+  return (b > a) ? (b - a) / 60 : 0;
+}
+function zangyoType(){ return `残業 ${document.getElementById('zgStart').value}〜${document.getElementById('zgEnd').value}`; }
+function zangyoHoursOfType(t){
+  const m = String(t||'').match(/(\d{1,2}):(\d{2})\s*[〜~～-]\s*(\d{1,2}):(\d{2})/);
+  if(!m) return 0; const a=(+m[1])*60+(+m[2]), b=(+m[3])*60+(+m[4]); return b>a ? (b-a)/60 : 0;
+}
+function onZangyoChange(){
+  const el = document.getElementById('zgSum'); if(!el) return;
+  const h = zangyoHours(), cnt = multiDates.length;
+  el.innerHTML = h > 0
+    ? `残業 ${h}時間${cnt>1 ? `<span style="font-weight:500"> × ${cnt}日（合計 ${Math.round(h*cnt*100)/100}時間）</span>` : ''}`
+    : '<span style="color:#d32f2f">終わりの時刻は、始まりより後にしてください</span>';
+}
 
 // ============================================================
 // 忌引休暇（2026-12-02追加・全園共通）
@@ -1783,7 +1994,10 @@ async function submitApply(){
   const dates = [...multiDates];
 
   let totalDays;
-  if(applyCategory==='忌引'){
+  if(applyCategory==='残業'){
+    if(!(zangyoHours() > 0)){ showToast('残業の終わりの時刻は、始まりより後にしてください'); return; }
+    if(!memo.trim()){ showToast('残業の理由を入力してください'); return; }
+  } else if(applyCategory==='忌引'){
     if(isPartLike(s)){ showToast('パートの方は忌引休暇（特別休暇）の対象外です'); return; }
     const ng = kibikiCheck(dates);
     if(ng){ showToast(ng); return; }
@@ -1807,7 +2021,9 @@ async function submitApply(){
   for(let i=0;i<dates.length;i++){
     btn.textContent = dates.length>1 ? `送信中... (${i+1}/${dates.length})` : '送信中...';
     let reqData;
-    if(applyCategory==='忌引'){
+    if(applyCategory==='残業'){
+      reqData = {staffId:me.id,name:s.name,date:dates[i],type:zangyoType(),days:0,memo:memo.trim(),category:'残業',garden:MY_GARDEN};
+    } else if(applyCategory==='忌引'){
       const k = kibikiInput();
       const kmemo = kibikiTag(k.rel, k.death) + (memo ? ' ／ ' + memo : '');
       reqData = {staffId:me.id,name:s.name,date:dates[i],type:KIBIKI_TYPE,days:1,memo:kmemo,category:'忌引',garden:MY_GARDEN,kibikiRel:k.rel,kibikiDeath:k.death};
@@ -1934,24 +2150,25 @@ async function submitApply(){
 })();
 </script>
 
-<script>
-/* ★試作版：書き込み系の通信を止める（本番のスプレッドシートを変えないため） */
-(function(){
-  var WRITE = ['addRequest','approveRequest','rejectRequest','updateStaff','updateRequestDate','updateRequestType','addLeaveHistory','cancelLeaveHistory','confirmLeaveHistory','returnLeaveHistory'];
-  function wrap(obj, fn){
-    if(!obj || typeof obj[fn] !== 'function') return;
-    var orig = obj[fn];
-    obj[fn] = function(params){
-      if(params && WRITE.indexOf(params.action) >= 0){
-        alert('試作版のため、この操作はできません（本番には反映されません）');
-        return Promise.resolve({ok:false, error:'試作版のため送信していません'});
-      }
-      return orig.apply(this, arguments);
-    };
-  }
-  if(typeof API !== 'undefined'){ wrap(API,'jsonp'); wrap(API,'request'); }
-  if(typeof DEMO_API !== 'undefined'){ wrap(DEMO_API,'request'); wrap(DEMO_API,'jsonp'); }
-})();
-</script>
+<!-- 変更・取消のお願い（2026-12-11） -->
+<div class="chg-modal" id="chgModal" onclick="if(event.target===this) closeChg()">
+  <div class="chg-box">
+    <div class="chg-title">変更・取消をお願いする</div>
+    <div class="chg-target" id="chgTarget"></div>
+    <div class="chg-opt" id="chgOptCancel" onclick="setChgKind('cancel')"><div class="chg-opt-h">🗑️ 取り消す</div></div>
+    <div class="chg-opt" id="chgOptType" onclick="setChgKind('type')"><div class="chg-opt-h">🌗 1日・半休を変える</div>
+      <div class="chg-opt-b"><select id="chgType" onclick="event.stopPropagation()"></select></div></div>
+    <div class="chg-opt" id="chgOptDate" onclick="setChgKind('date')"><div class="chg-opt-h">📅 別の日に変える</div>
+      <div class="chg-opt-b"><input type="date" id="chgDate" onclick="event.stopPropagation()"></div></div>
+    <div style="font-size:14px;font-weight:600;margin:6px 0 4px">理由（任意）</div>
+    <input class="chg-reason" id="chgReason" maxlength="200" placeholder="例：子どもの行事が変わったため">
+    <div style="font-size:13px;margin-top:8px;line-height:1.5">園長が受付するまでは、元の予定のままです。</div>
+    <div class="chg-btns">
+      <button style="background:#eee;color:#000" onclick="closeChg()">やめる</button>
+      <button style="background:#4169e1;color:#fff" id="chgSend" onclick="submitChg()">お願いを送る</button>
+    </div>
+  </div>
+</div>
+<script src="sim.js"></script>
 </body>
 </html>

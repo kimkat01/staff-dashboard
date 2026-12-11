@@ -1,7 +1,27 @@
 // ============================================================
-// UQ checker - Google Apps Script バックエンド v3.9（全園共通）
+// UQ checker - Google Apps Script バックエンド v4.1（全園共通）
 // スプレッドシート：「UQchecker」（cryk0289@gmail.com）
 // スプレッドシートID: 197yLc-CxuIAomrtAoTPXY1cROu8hWfsxjCbmi7YGIno
+//
+// 2026-12-11 v4.1（申請の取消・変更のお願い）
+//  ・申請ログに2列追加（無ければ自動で足す）：O列「変更のお願い」・P列「変更の返事」（どちらも中身はJSON）
+//  ・状態（J列）に「取消」が増える。取消は残日数・カレンダー・重なりチェック・月次締めに数えない
+//  ・cancelRequest … 職員が自分の「申請中」を取り消す（園長の受付はいらない）
+//  ・requestChange … 職員が自分の「受付済」について、変更・取消のお願いを出す
+//      kind＝cancel（取り消す）／type（有給の 全日・午前半休・午後半休 を変える）／date（別の日に変える）
+//      園長が受付するまでは元の予定のまま。お願いは1件の申請に1つまで
+//  ・withdrawChange … 職員が出したお願いを取り下げる
+//  ・approveChange … 園長がお願いを受付する。取消なら使った日数を戻す。半休⇔1日は差の分を戻す・足す
+//  ・rejectChange … 園長がお願いに「相談」で返す（元の予定のまま）
+//  ・cancelByEncho … 園長が申請（申請中・受付済）を取り消す。受付済なら使った日数を戻す
+//  ・園長が日付・種別を直接変えたとき（updateRequestDate・updateRequestType）も、P列に「園長が変更」と残す
+//    （職員の画面に「園長が変更しました」と出すため）。出ていたお願いは取り下げ扱いにする
+//
+// 2026-12-10 v4.0（残業の申請を追加）
+//  ・申請ログに カテゴリ「残業」 で登録する。種別＝「残業 17:30〜18:45」（15分単位）、消化数＝0、メモ＝残業の理由（必須）
+//  ・事前の申請も、あとからの申請（事後報告）もできる。パートを含む全職員が対象
+//  ・残業は休みではないので、有給などの残日数は動かさない。同じ日の休みとの重なりチェックにも入れない
+//  ・休み予定カレンダー（getGardenCalendar）には出さない。園長画面での種別変更はできない
 //
 // 2026-12-09 v3.9（取得履歴：入職からの有休の取得記録を見る・職員が過去の取得を入力する）
 //  ・新しいシート「取得履歴」を使う（無ければ自動で作る）
@@ -110,10 +130,18 @@ const KIBIKI_RULES = {
 };
 const KIBIKI_TYPE = '全日（忌引）';
 function catName_(c) {
-  return c === '夏期' ? '夏季休暇' : c === '時間単位' ? '時間休' : c === '忌引' ? '忌引休暇' : '有給';
+  return c === '夏期' ? '夏季休暇' : c === '時間単位' ? '時間休' : c === '忌引' ? '忌引休暇' : c === '残業' ? '残業' : '有給';
 }
 function kibikiTag_(rel, death) { return '【忌引】' + KIBIKI_RULES[rel].label + '・死亡日' + death; }
 function isPartType_(t) { return String(t || '').indexOf('パート') >= 0; }
+// v4.0：残業の種別「残業 17:30〜18:45」から時間（時間単位の数）を出す。形が正しくなければ 0
+function zangyoHours_(type) {
+  const m = String(type || '').match(/^残業\s*(\d{1,2}):(\d{2})\s*[〜~～-]\s*(\d{1,2}):(\d{2})$/);
+  if (!m) return 0;
+  const a = (+m[1]) * 60 + (+m[2]), b = (+m[3]) * 60 + (+m[4]);
+  if (a % 15 || b % 15 || b <= a || b > 24 * 60) return 0;
+  return (b - a) / 60;
+}
 function ymd_(s) {
   const m = String(s || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
@@ -240,6 +268,27 @@ function doGet(e) {
       const result = updateRequestType(e.parameter.reqId, e.parameter.garden, e.parameter.editor,
                                        e.parameter.category, e.parameter.type, e.parameter.days);
       return response(result, callback);
+    }
+
+    // v4.1：申請の取消・変更のお願い
+    if (action === 'cancelRequest') {
+      return response(cancelRequest_(e.parameter.reqId, e.parameter.staffId, e.parameter.garden), callback);
+    }
+    if (action === 'requestChange') {
+      return response(requestChange_(e.parameter.reqId, e.parameter.staffId, e.parameter.garden,
+                                     JSON.parse(e.parameter.data || '{}')), callback);
+    }
+    if (action === 'withdrawChange') {
+      return response(withdrawChange_(e.parameter.reqId, e.parameter.staffId, e.parameter.garden), callback);
+    }
+    if (action === 'approveChange') {
+      return response(approveChange_(e.parameter.reqId, e.parameter.garden, e.parameter.approver), callback);
+    }
+    if (action === 'rejectChange') {
+      return response(rejectChange_(e.parameter.reqId, e.parameter.garden, e.parameter.approver, e.parameter.reason), callback);
+    }
+    if (action === 'cancelByEncho') {
+      return response(cancelByEncho_(e.parameter.reqId, e.parameter.garden, e.parameter.approver, e.parameter.reason), callback);
     }
 
     // 職員の申請カレンダー用：同じ園の誰がいつ休む予定か（v3.8）
@@ -481,16 +530,18 @@ function updateRequestDate(reqId, garden, editor, date) {
       const before = formatDate(rows[i][4]);
       if (before === newDate) return { ok: true, changed: 0 };
       // v3.7：変更先の日に、合わせて1日を超える休みがあれば変更しない
-      if (rows[i][9] === '申請中' || rows[i][9] === '承認済') {
+      if ((rows[i][9] === '申請中' || rows[i][9] === '承認済') && String(rows[i][7]) !== '残業') {
         const hit = findDayConflict_(rows, rows[i][1], newDate, rows[i][5], rows[i][6], i, false);
         if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
       }
       const cell = sheet.getRange(i + 1, 5);
       cell.setNumberFormat('@');                 // 文字の日付として保存（形がくずれないように）
       cell.setValue(newDate);
+      // v4.1：職員の画面に「園長が変更しました」と出す。出ていたお願いは取り下げ扱い
+      setChangeCells_(sheet, i, null, { result: '園長が変更', text: mdOf_(before) + ' → ' + mdOf_(newDate), by: editor || '園長', at: nowTs_() });
       writeEditLog([[new Date(), garden, rows[i][1], rows[i][2],
                      '申請の取得日（' + reqId + '）', before, newDate, editor || '園長']]);
-      return { ok: true, changed: 1, data: rowToRequest(sheet.getRange(i + 1, 1, 1, 14).getValues()[0]) };
+      return { ok: true, changed: 1, data: rowToRequest(sheet.getRange(i + 1, 1, 1, reqWidth_(sheet)).getValues()[0]) };
     }
     return { ok: false, error: '申請が見つかりません：' + reqId };
   } finally {
@@ -531,6 +582,7 @@ function updateRequestType(reqId, garden, editor, category, type, days) {
         return { ok: false, error: '受付済・申請中の申請だけ種別を変更できます（現在：' + status + '）' };
       }
       const oldCat  = String(rows[i][7] || '有給');
+      if (oldCat === '残業') return { ok: false, error: '残業の申請は種別を変更できません（「相談」で戻して、出し直してもらってください）' };
       const oldType = String(rows[i][5] || '');
       const oldDays = Number(rows[i][6]) || 0;
       if (oldCat === cat && oldType === newType && Math.abs(oldDays - newDays) < 0.0005) {
@@ -545,13 +597,15 @@ function updateRequestType(reqId, garden, editor, category, type, days) {
         updateStaffUsed(rows[i][1], newDays, cat);
       }
       sheet.getRange(i + 1, 6, 1, 3).setValues([[newType, newDays, cat]]);   // F列 種別・G列 消化数・H列 カテゴリ
+      // v4.1：職員の画面に「園長が変更しました」と出す。出ていたお願いは取り下げ扱い
+      setChangeCells_(sheet, i, null, { result: '園長が変更', text: catName_(oldCat) + '・' + oldType + ' → ' + catName_(cat) + '・' + newType, by: editor || '園長', at: nowTs_() });
       const name = catName_;
       writeEditLog([[new Date(), garden, rows[i][1], rows[i][2],
                      '申請の種別（' + reqId + '）',
                      name(oldCat) + '・' + oldType + '・' + oldDays + '日',
                      name(cat) + '・' + newType + '・' + newDays + '日',
                      editor || '園長']]);
-      return { ok: true, changed: 1, data: rowToRequest(sheet.getRange(i + 1, 1, 1, 14).getValues()[0]) };
+      return { ok: true, changed: 1, data: rowToRequest(sheet.getRange(i + 1, 1, 1, reqWidth_(sheet)).getValues()[0]) };
     }
     return { ok: false, error: '申請が見つかりません：' + reqId };
   } finally {
@@ -577,6 +631,7 @@ function findDayConflict_(rows, staffId, date, type, days, skipIndex, onlyApprov
     const r = rows[j];
     if (r[0] === '') continue;
     if (String(r[1]) !== String(staffId)) continue;
+    if (String(r[7]) === '残業') continue;   // v4.0：残業は休みではないので重なりに数えない
     if (formatDate(r[4]) !== String(date)) continue;
     const st = String(r[9] || '');
     if (onlyApproved ? st !== '承認済' : (st !== '申請中' && st !== '承認済')) continue;
@@ -631,6 +686,8 @@ function rowToRequest(row) {
     approvedAt: row[11] ? Utilities.formatDate(new Date(row[11]),'Asia/Tokyo','yyyy-MM-dd HH:mm') : '',
     rejectedReason: row[12]||'',
     createdAt: row[13] ? Utilities.formatDate(new Date(row[13]),'Asia/Tokyo','yyyy-MM-dd HH:mm') : '',
+    change: jsonOf_(row[14]),   // v4.1：職員からの変更・取消のお願い（無ければ null）
+    reply: jsonOf_(row[15]),    // v4.1：お願いへの返事・園長が変えたときの知らせ（無ければ null）
   };
 }
 
@@ -647,6 +704,12 @@ function addRequest(data) {
     const rows = sheet.getDataRange().getValues();
     const category = data.category || '有給';
     if (category === '忌引') { data.type = KIBIKI_TYPE; data.days = 1; }   // v3.8：忌引は必ず全日・1日
+    if (category === '残業') {                                              // v4.0：残業は時刻と理由を確認、消化数は0
+      data.type = String(data.type || '').replace(/[~～-]/, '〜');
+      if (!zangyoHours_(data.type)) return { conflict: true, error: '残業の時刻が正しくありません（15分単位で、終わりは始まりより後にしてください）' };
+      if (!String(data.memo || '').trim()) return { conflict: true, error: '残業の理由を入力してください' };
+      data.days = 0;
+    }
 
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
@@ -663,7 +726,7 @@ function addRequest(data) {
     }
 
     // v3.7：同じ日に、合わせて1日を超える休みは登録しない（有給と夏期の重複など）
-    const hit = findDayConflict_(rows, data.staffId, String(data.date), data.type, data.days, '', false);
+    const hit = category === '残業' ? null : findDayConflict_(rows, data.staffId, String(data.date), data.type, data.days, '', false);
     if (hit) return { conflict: true, error: dayConflictMessage_(hit) };
 
     // v3.8：忌引は種別・日数をサーバー側で決め直し、就業規則の上限などを確認する
@@ -708,7 +771,7 @@ function updateRequestStatus(reqId, status, approver, reason) {
       if (rows[i][0] === reqId) {
         const prevStatus = rows[i][9];
         // v3.7：受付するとき、同じ日にすでに受付済の休みがあって合わせて1日を超えるなら受付しない
-        if (status === '承認済' && prevStatus !== '承認済') {
+        if (status === '承認済' && prevStatus !== '承認済' && String(rows[i][7]) !== '残業') {
           const hit = findDayConflict_(rows, rows[i][1], formatDate(rows[i][4]), rows[i][5], rows[i][6], i, true);
           if (hit) return { conflict: true, error: dayConflictMessage_(hit) };
         }
@@ -720,7 +783,7 @@ function updateRequestStatus(reqId, status, approver, reason) {
         if (status === '承認済' && prevStatus !== '承認済') {
           updateStaffUsed(rows[i][1], Number(rows[i][6]), rows[i][7]);
         }
-        return rowToRequest(sheet.getRange(i+1,1,1,14).getValues()[0]);
+        return rowToRequest(sheet.getRange(i+1,1,1,reqWidth_(sheet)).getValues()[0]);
       }
     }
     return null;
@@ -731,6 +794,7 @@ function updateRequestStatus(reqId, status, approver, reason) {
 
 function updateStaffUsed(staffId, days, category) {
   if (category === '忌引') return;   // v3.8：忌引は特別休暇。職員マスタの取得済み日数は動かさない
+  if (category === '残業') return;   // v4.0：残業は休みではない
   const sheet = SS.getSheetByName(SHEET_STAFF);
   const rows = sheet.getDataRange().getValues();
   const add = (v) => parseFloat(((Number(v)||0) + days).toFixed(3));
@@ -758,12 +822,14 @@ function sendMailToEncho(req) {
   try {
     const staff = getStaffById(req.staffId);
     if (!staff || !isMail(staff.enchoEmail)) return;
-    const cat = req.category==='夏期'?'夏季休暇':req.category==='時間単位'?'時間単位有給':req.category==='忌引'?'忌引休暇（特別休暇）':'年次有給休暇';
+    const cat = req.category==='夏期'?'夏季休暇':req.category==='時間単位'?'時間単位有給':req.category==='忌引'?'忌引休暇（特別休暇）':req.category==='残業'?'残業':'年次有給休暇';
     GmailApp.sendEmail(staff.enchoEmail,
-      `【UQ checker】${req.category==='忌引'?'忌引休暇':'有給'}申請 - ${req.name} (${req.date})`,
+      `【UQ checker】${req.category==='忌引'?'忌引休暇':req.category==='残業'?'残業':'有給'}申請 - ${req.name} (${req.date})`,
       `${staff.garden} 園長 様\n\n${req.name}さんから${cat}の申請が届きました。\n\n` +
-      `■ 取得希望日：${req.date}\n■ 種別：${req.type}（${req.days}日/時間）\n` +
-      `■ メモ：${req.memo||'なし'}\n■ 申請日時：${req.createdAt}\n\n` +
+      (req.category==='残業'
+        ? `■ 残業する日：${req.date}\n■ 時間：${req.type}（${zangyoHours_(req.type)}時間）\n■ 理由：${req.memo||''}\n■ 申請日時：${req.createdAt}\n\n`
+        : `■ 取得希望日：${req.date}\n■ 種別：${req.type}（${req.days}日/時間）\n` +
+      `■ メモ：${req.memo||'なし'}\n■ 申請日時：${req.createdAt}\n\n`) +
       `園長画面から受付をお願いします（別の日をお願いしたい場合は「相談」を使ってください）。\n\n──\nUQ checker`);
   } catch(e) { Logger.log('メール送信エラー: '+e.message); }
 }
@@ -772,7 +838,7 @@ function sendMailToStaff(req, result) {
   try {
     const staff = getStaffById(req.staffId);
     if (!staff || !isMail(staff.email)) return;
-    const kind = req.category === '忌引' ? '忌引休暇' : '有給';
+    const kind = req.category === '忌引' ? '忌引休暇' : req.category === '残業' ? '残業' : '有給';
     GmailApp.sendEmail(staff.email,
       result==='相談' ? `【UQ checker】園長から相談があります - ${req.date}` : `【UQ checker】申請受付のお知らせ - ${req.date}`,
       (result==='相談'
@@ -807,6 +873,7 @@ function getGardenCalendar_(garden, from, to) {
     if (r[0] === '' || String(r[3]) !== garden) continue;
     const st = String(r[9] || '');
     if (st !== '申請中' && st !== '承認済') continue;
+    if (String(r[7]) === '残業') continue;   // v4.0：残業は休みではない
     const d = norm(r[4]);
     if (!d || (from && d < from) || (to && d > to)) continue;
     const t = String(r[5] || '');
@@ -996,4 +1063,239 @@ function confirmLeaveHistory_(id, garden, approver) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+// ============================================================
+// v4.1：申請の取消・変更のお願い
+// ============================================================
+const REQ_CHANGE_COL = 15;   // O列：変更のお願い（JSON）
+const REQ_REPLY_COL  = 16;   // P列：変更の返事（JSON）
+const HALF_TYPES = { '全日': 1, '午前半休': 0.5, '午後半休': 0.5 };
+
+function jsonOf_(v) {
+  if (v === '' || v == null) return null;
+  try { return JSON.parse(String(v)); } catch (e) { return null; }
+}
+function nowTs_() { return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm'); }
+function mdOf_(d) { const m = String(d || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? Number(m[1]) + '/' + Number(m[2]) : String(d || ''); }
+// 申請ログが16列そろっているか（足りなければ列と見出しを足す）
+function ensureReqCols_(sheet) {
+  if (sheet.getMaxColumns() < REQ_REPLY_COL) sheet.insertColumnsAfter(sheet.getMaxColumns(), REQ_REPLY_COL - sheet.getMaxColumns());
+  const h = sheet.getRange(1, REQ_CHANGE_COL, 1, 2).getValues()[0];
+  if (h[0] !== '変更のお願い' || h[1] !== '変更の返事') {
+    sheet.getRange(1, REQ_CHANGE_COL, 1, 2).setValues([['変更のお願い', '変更の返事']])
+         .setFontWeight('bold').setBackground('#4169e1').setFontColor('#ffffff');
+  }
+}
+function reqWidth_(sheet) { return Math.max(14, Math.min(REQ_REPLY_COL, sheet.getMaxColumns())); }
+// O列・P列を書く（undefined の側は触らない。null は空にする）
+function setChangeCells_(sheet, i, change, reply) {
+  ensureReqCols_(sheet);
+  if (change !== undefined) sheet.getRange(i + 1, REQ_CHANGE_COL).setValue(change ? JSON.stringify(change) : '');
+  if (reply !== undefined) sheet.getRange(i + 1, REQ_REPLY_COL).setValue(reply ? JSON.stringify(reply) : '');
+}
+// お願いの中身を文章にする（例：「12/20 → 12/22」「全日 → 午前半休」「取り消し」）
+function changeText_(r, ch) {
+  if (!ch) return '';
+  if (ch.kind === 'cancel') return '取り消し';
+  if (ch.kind === 'type') return String(r[5] || '') + ' → ' + ch.type;
+  if (ch.kind === 'date') return mdOf_(formatDate(r[4])) + ' → ' + mdOf_(ch.date);
+  return '';
+}
+// 申請を探す。見つからない・園が違う・本人でないときはエラーを返す
+function findReqRow_(rows, reqId, garden, staffId) {
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) !== String(reqId)) continue;
+    if (String(rows[i][3]) !== String(garden || '')) return { error: 'この園の申請ではありません' };
+    if (staffId != null && String(rows[i][1]) !== String(staffId)) return { error: '本人の申請ではありません' };
+    return { i: i };
+  }
+  return { error: '申請が見つかりません：' + reqId };
+}
+function withReqLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sheet = SS.getSheetByName(SHEET_REQUESTS);
+    ensureReqCols_(sheet);
+    return fn(sheet, sheet.getDataRange().getValues());
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 職員：自分の「申請中」を取り消す
+function cancelRequest_(reqId, staffId, garden) {
+  return withReqLock_((sheet, rows) => {
+    const f = findReqRow_(rows, reqId, garden, staffId);
+    if (f.error) return { ok: false, error: f.error };
+    const r = rows[f.i];
+    if (String(r[9]) !== '申請中') return { ok: false, error: 'まだ受付されていない申請だけ、ここで取り消せます（受付済は「変更・取消をお願いする」から）' };
+    sheet.getRange(f.i + 1, 10, 1, 4).setValues([['取消', '本人', nowTs_(), '本人が取り消し']]);
+    setChangeCells_(sheet, f.i, null, undefined);
+    writeEditLog([[new Date(), garden, r[1], r[2], '申請の取消（' + reqId + '）', '申請中', '取消', '本人']]);
+    return { ok: true, data: reqRow_(sheet, f.i) };
+  });
+}
+function reqRow_(sheet, i) { return rowToRequest(sheet.getRange(i + 1, 1, 1, reqWidth_(sheet)).getValues()[0]); }
+
+// 職員：自分の「受付済」について、変更・取消のお願いを出す
+function requestChange_(reqId, staffId, garden, data) {
+  const res = withReqLock_((sheet, rows) => {
+    const f = findReqRow_(rows, reqId, garden, staffId);
+    if (f.error) return { ok: false, error: f.error };
+    const r = rows[f.i];
+    if (String(r[9]) !== '承認済') return { ok: false, error: '受付済の申請だけ、変更・取消のお願いを出せます' };
+    if (jsonOf_(r[14])) return { ok: false, error: 'この申請には、すでに変更のお願いを出しています（取り下げてから出し直してください）' };
+    const cat = String(r[7] || '有給');
+    const kind = String(data.kind || '');
+    const ch = { kind: kind, reason: String(data.reason || '').slice(0, 200), at: nowTs_() };
+    if (kind === 'cancel') {
+      // そのまま
+    } else if (kind === 'type') {
+      if (cat !== '有給') return { ok: false, error: '1日・半休の切り替えは、有給の申請だけできます' };
+      const t = String(data.type || '');
+      if (!(t in HALF_TYPES)) return { ok: false, error: '種別が正しくありません' };
+      if (t === String(r[5])) return { ok: false, error: 'いまと同じ種別です' };
+      const hit = findDayConflict_(rows, r[1], formatDate(r[4]), t, HALF_TYPES[t], f.i, false);
+      if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
+      ch.type = t; ch.days = HALF_TYPES[t];
+    } else if (kind === 'date') {
+      if (cat === '残業') return { ok: false, error: '残業の申請は、取消のお願いだけ出せます' };
+      const d = ymd_(data.date);
+      if (!d) return { ok: false, error: '変更したい日を選んでください' };
+      const nd = Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM-dd');
+      if (nd === formatDate(r[4])) return { ok: false, error: 'いまと同じ日です' };
+      const hit = findDayConflict_(rows, r[1], nd, r[5], r[6], f.i, false);
+      if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
+      ch.date = nd;
+    } else {
+      return { ok: false, error: 'お願いの内容を選んでください' };
+    }
+    setChangeCells_(sheet, f.i, ch, null);
+    writeEditLog([[new Date(), garden, r[1], r[2], '変更のお願い（' + reqId + '）', '', changeText_(r, ch), '本人']]);
+    return { ok: true, data: reqRow_(sheet, f.i), _mail: { r: r, ch: ch } };
+  });
+  if (res.ok && res._mail) { sendChangeMailToEncho_(res.data, changeText_(res._mail.r, res._mail.ch), res._mail.ch.reason); }
+  delete res._mail;
+  return res;
+}
+
+// 職員：出したお願いを取り下げる
+function withdrawChange_(reqId, staffId, garden) {
+  return withReqLock_((sheet, rows) => {
+    const f = findReqRow_(rows, reqId, garden, staffId);
+    if (f.error) return { ok: false, error: f.error };
+    if (!jsonOf_(rows[f.i][14])) return { ok: true, data: reqRow_(sheet, f.i) };
+    setChangeCells_(sheet, f.i, null, undefined);
+    writeEditLog([[new Date(), garden, rows[f.i][1], rows[f.i][2], '変更のお願いの取り下げ（' + reqId + '）', '', '', '本人']]);
+    return { ok: true, data: reqRow_(sheet, f.i) };
+  });
+}
+
+// 園長：お願いを受付する（中身のとおりに変える）
+function approveChange_(reqId, garden, approver) {
+  const res = withReqLock_((sheet, rows) => {
+    const f = findReqRow_(rows, reqId, garden, null);
+    if (f.error) return { ok: false, error: f.error };
+    const r = rows[f.i], i = f.i;
+    const ch = jsonOf_(r[14]);
+    if (!ch) return { ok: false, error: 'この申請には変更のお願いがありません（取り下げられた可能性があります）' };
+    if (String(r[9]) !== '承認済') { setChangeCells_(sheet, i, null, undefined); return { ok: false, error: 'この申請は受付済ではなくなっています' }; }
+    const cat = String(r[7] || '有給'), days = Number(r[6]) || 0;
+    const text = changeText_(r, ch);
+    const by = approver || '園長';
+    if (ch.kind === 'cancel') {
+      updateStaffUsed(r[1], -days, cat);
+      // 受付したとき（K列・L列）はそのまま残し、状態と理由だけ変える
+      sheet.getRange(i + 1, 10).setValue('取消');
+      sheet.getRange(i + 1, 13).setValue('変更のお願いで取り消し' + (ch.reason ? '（' + ch.reason + '）' : ''));
+    } else if (ch.kind === 'type') {
+      const hit = findDayConflict_(rows, r[1], formatDate(r[4]), ch.type, ch.days, i, false);
+      if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
+      updateStaffUsed(r[1], -days, cat);
+      updateStaffUsed(r[1], Number(ch.days), cat);
+      sheet.getRange(i + 1, 6, 1, 2).setValues([[ch.type, Number(ch.days)]]);
+    } else if (ch.kind === 'date') {
+      const hit = findDayConflict_(rows, r[1], ch.date, r[5], r[6], i, false);
+      if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
+      const cell = sheet.getRange(i + 1, 5);
+      cell.setNumberFormat('@');
+      cell.setValue(ch.date);
+    } else {
+      return { ok: false, error: 'お願いの内容が読み取れません' };
+    }
+    setChangeCells_(sheet, i, null, { result: '受付', text: text, by: by, at: nowTs_() });
+    writeEditLog([[new Date(), garden, r[1], r[2], '変更のお願いを受付（' + reqId + '）', '', text, by]]);
+    return { ok: true, data: reqRow_(sheet, i), _text: text };
+  });
+  if (res.ok) sendChangeResultMail_(res.data, '受付', res._text, '');
+  delete res._text;
+  return res;
+}
+
+// 園長：お願いに「相談」で返す（元の予定のまま）
+function rejectChange_(reqId, garden, approver, reason) {
+  const res = withReqLock_((sheet, rows) => {
+    const f = findReqRow_(rows, reqId, garden, null);
+    if (f.error) return { ok: false, error: f.error };
+    const r = rows[f.i];
+    const ch = jsonOf_(r[14]);
+    if (!ch) return { ok: false, error: 'この申請には変更のお願いがありません' };
+    const text = changeText_(r, ch), by = approver || '園長';
+    setChangeCells_(sheet, f.i, null, { result: '相談', text: text, reason: String(reason || ''), by: by, at: nowTs_() });
+    writeEditLog([[new Date(), garden, r[1], r[2], '変更のお願いに相談（' + reqId + '）', text, String(reason || ''), by]]);
+    return { ok: true, data: reqRow_(sheet, f.i), _text: text };
+  });
+  if (res.ok) sendChangeResultMail_(res.data, '相談', res._text, reason || '');
+  delete res._text;
+  return res;
+}
+
+// 園長：申請（申請中・受付済）を取り消す。受付済なら使った日数を戻す
+function cancelByEncho_(reqId, garden, approver, reason) {
+  const res = withReqLock_((sheet, rows) => {
+    const f = findReqRow_(rows, reqId, garden, null);
+    if (f.error) return { ok: false, error: f.error };
+    const r = rows[f.i], st = String(r[9]);
+    if (st !== '申請中' && st !== '承認済') return { ok: false, error: '申請中・受付済の申請だけ取り消せます' };
+    const by = approver || '園長';
+    if (st === '承認済') updateStaffUsed(r[1], -(Number(r[6]) || 0), String(r[7] || '有給'));
+    if (st === '承認済') {   // 受付したとき（K列・L列）はそのまま残す
+      sheet.getRange(f.i + 1, 10).setValue('取消');
+      sheet.getRange(f.i + 1, 13).setValue('園長が取り消し' + (reason ? '（' + reason + '）' : ''));
+    } else {
+      sheet.getRange(f.i + 1, 10, 1, 4).setValues([['取消', by, nowTs_(), '園長が取り消し' + (reason ? '（' + reason + '）' : '')]]);
+    }
+    setChangeCells_(sheet, f.i, null, { result: '園長が取消', text: '取り消し', reason: String(reason || ''), by: by, at: nowTs_() });
+    writeEditLog([[new Date(), garden, r[1], r[2], '申請の取消（' + reqId + '）', st === '承認済' ? '受付済' : '申請中', '取消', by]]);
+    return { ok: true, data: reqRow_(sheet, f.i) };
+  });
+  if (res.ok) sendChangeResultMail_(res.data, '園長が取消', '取り消し', reason || '');
+  return res;
+}
+
+function sendChangeMailToEncho_(req, text, reason) {
+  try {
+    const staff = getStaffById(req.staffId);
+    if (!staff || !isMail(staff.enchoEmail)) return;
+    GmailApp.sendEmail(staff.enchoEmail,
+      `【UQ checker】変更・取消のお願い - ${req.name} (${req.date})`,
+      `${staff.garden} 園長 様\n\n${req.name}さんから、受付済の休みについて変更・取消のお願いが届きました。\n\n` +
+      `■ 対象の休み：${req.date}　${req.type}\n■ お願い：${text}\n■ 理由：${reason || 'なし'}\n\n` +
+      `園長画面の「受付待ち」から受付をお願いします（難しい場合は「相談」を使ってください）。\n\n──\nUQ checker`);
+  } catch (e) { Logger.log('メール送信エラー: ' + e.message); }
+}
+function sendChangeResultMail_(req, result, text, reason) {
+  try {
+    const staff = getStaffById(req.staffId);
+    if (!staff || !isMail(staff.email)) return;
+    const head = result === '受付' ? '変更・取消のお願いを受け付けました'
+               : result === '相談' ? '変更・取消のお願いについて、園長から相談があります'
+               : '園長が休みの予定を取り消しました';
+    GmailApp.sendEmail(staff.email, `【UQ checker】${head} - ${req.date}`,
+      `${req.name} さん\n\n${head}。\n\n■ 対象の休み：${req.date}　${req.type}\n■ 内容：${text}\n` +
+      (reason ? `■ 園長から：${reason}\n` : '') + `\n──\nUQ checker`);
+  } catch (e) { Logger.log('メール送信エラー: ' + e.message); }
 }
