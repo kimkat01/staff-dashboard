@@ -220,6 +220,30 @@ html.law-y .ni.active{box-shadow:inset 0 3px 0 #43a047}
 .zg-times select{flex:1}
 .zg-sum{margin-top:8px;font-size:15px;font-weight:700;color:#000}
 .s-kibiki{background:#eceff1;color:#455a64}
+/* 申請の取消・変更のお願い（2026-12-11） */
+.s-cancel{background:#eeeeee;color:#555}
+.hist-item.is-cancel{opacity:.6}
+.hist-item.has-act{flex-wrap:wrap}
+.h-acts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.h-acts button{font:inherit;font-size:14px;font-weight:700;padding:8px 12px;border-radius:9px;cursor:pointer;border:1.5px solid #4169e1;background:#fff;color:#4169e1}
+.h-acts button.h-danger{border-color:#c0392b;color:#c0392b}
+.h-note{flex-basis:100%;font-size:14px;line-height:1.5;margin-top:8px;padding:7px 10px;border-radius:8px;background:#f4f6fb}
+.h-note.chg{background:#fff8e6;color:#7a4a00}
+.h-note.ok{background:#e8f5ef;color:#14603a}
+.h-note.sodan{background:#f3ecfb;color:#5e2d91}
+.chg-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:none;align-items:flex-end;justify-content:center}
+.chg-modal.open{display:flex}
+.chg-box{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:18px 18px 24px;max-height:90vh;overflow:auto}
+.chg-title{font-size:18px;font-weight:800;margin-bottom:4px}
+.chg-target{font-size:15px;margin-bottom:12px;color:#000}
+.chg-opt{border:1.5px solid #bdbdbd;border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer}
+.chg-opt.on{border-color:#4169e1;background:#eef3ff}
+.chg-opt-h{font-size:16px;font-weight:700}
+.chg-opt-b{margin-top:8px;display:none}
+.chg-opt.on .chg-opt-b{display:block}
+.chg-opt select,.chg-opt input,.chg-reason{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid #bdbdbd;border-radius:9px;background:#fff}
+.chg-btns{display:flex;gap:10px;margin-top:14px}
+.chg-btns button{flex:1;font:inherit;font-size:16px;font-weight:700;padding:12px;border-radius:10px;border:none;cursor:pointer}
 .kb-box{background:#f5f7f8;border:1px solid #e3e7ea;border-radius:8px;padding:10px 12px;font-size:14px;color:#000;margin-top:8px;line-height:1.6}
 .cat-tab.active{background:#fff;color:#000;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
 </style>
@@ -241,6 +265,7 @@ html.law-y .date-chip-x{color:#81c784}
 </style>
 </head>
 <body>
+
 
 
 <div class="hd">
@@ -598,12 +623,34 @@ const API = {
     } catch(e) { return {ok:false, error:e.message}; }
   },
   // 取得の記録（2026-12-09 v3.9）
+  // 取得の記録の修正のお願い（2026-12-14 v4.1）
+  async requestHistFix(id, data) {
+    try { return await this.jsonp({action:'requestHistFix', id, staffId: me.id, garden: MY_GARDEN, data: JSON.stringify(data)}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
+  async withdrawHistFix(id) {
+    try { return await this.jsonp({action:'withdrawHistFix', id, staffId: me.id, garden: MY_GARDEN}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
   async getLeaveHistory(staffId) {
     try { return await this.jsonp({action:'getLeaveHistory', staffId, garden: MY_GARDEN}); }
     catch(e) { return {ok:false, error:e.message}; }
   },
   async addLeaveHistory(data) {
     try { return await this.jsonp({action:'addLeaveHistory', data: JSON.stringify(data)}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
+  // 申請の取消・変更のお願い（2026-12-11 v4.1）
+  async cancelRequest(reqId) {
+    try { return await this.jsonp({action:'cancelRequest', reqId, staffId: me.id, garden: MY_GARDEN}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
+  async requestChange(reqId, data) {
+    try { return await this.jsonp({action:'requestChange', reqId, staffId: me.id, garden: MY_GARDEN, data: JSON.stringify(data)}); }
+    catch(e) { return {ok:false, error:e.message}; }
+  },
+  async withdrawChange(reqId) {
+    try { return await this.jsonp({action:'withdrawChange', reqId, staffId: me.id, garden: MY_GARDEN}); }
     catch(e) { return {ok:false, error:e.message}; }
   },
   async cancelLeaveHistory(id, staffId) {
@@ -1332,14 +1379,122 @@ function stLabel(st){ return st==='承認済' ? '受付済' : st==='却下' ? '�
 async function renderHistory(){
   if(!me) return;
   const el = document.getElementById('histList');
-  // ★デモ固定：ローカルのダミーデータから履歴を表示（GASへは接続しない）
   const reqs = DB.getRequests().filter(r=>r.staffId===me.id);
   if(!reqs.length){ el.innerHTML='<div style="text-align:center;color:#000;font-size:15px;padding:40px 0">申請履歴はありません</div>'; return; }
-  el.innerHTML = reqs.map(r=>{
-    const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':r.category==='忌引'?'s-kibiki':r.category==='残業'?'s-zangyo':'s-ok'):r.status==='却下'?'s-sodan':'s-pend';
-    const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':r.category==='忌引'?'🕊️ 忌引':r.category==='残業'?`⏱️ 残業 ${zangyoHoursOfType(r.type)}時間${r.memo?'（'+calEsc(r.memo)+'）':''}`:'📋 有給';
-    return `<div class="hist-item"><div><div class="h-date">${r.date} ${r.type||''}</div><div class="h-sub">${cat} ／ ${r.createdAt}</div>${r.status==='却下'?`<div class="h-sub" style="color:#7b3fb5">💬 園長から相談があります${r.rejectedReason?'：'+r.rejectedReason:''}（園長と話して、必要なら別の日で申請し直してください）</div>`:''}</div><span class="sbadge ${cls}">${stLabel(r.status)}</span></div>`;
-  }).join('');
+  el.innerHTML = reqs.map(histItemHtml).join('');
+}
+// 申請1件の表示（2026-12-11：状態に合わせて 取消・変更のボタンを出す）
+//  ・申請中 … 「取り消す」「日付・種別を変える」（園長がまだ見ていないので、その場で取り消せる）
+//  ・受付済 … 「変更・取消をお願いする」（園長が受付するまでは元の予定のまま）
+//  ・相談   … 「別の日で申請し直す」
+function histItemHtml(r){
+  const cls = r.status==='承認済'?(r.category==='夏期'?'s-summer':r.category==='忌引'?'s-kibiki':r.category==='残業'?'s-zangyo':'s-ok'):r.status==='却下'?'s-sodan':r.status==='取消'?'s-cancel':'s-pend';
+  const cat = r.category==='夏期'?'☀️ 夏季':r.category==='時間単位'?'⏰ 時間休':r.category==='忌引'?'🕊️ 忌引':r.category==='残業'?`⏱️ 残業 ${zangyoHoursOfType(r.type)}時間${r.memo?'（'+calEsc(r.memo)+'）':''}`:'📋 有給';
+  const id = calEsc(r.id);
+  let notes = '', acts = '';
+  if(r.status==='却下'){
+    notes += `<div class="h-note sodan">💬 園長から相談があります${r.rejectedReason?'：'+calEsc(r.rejectedReason):''}（園長と話して、必要なら別の日で申請し直してください）</div>`;
+    acts = `<button onclick="goApplyAgain()">別の日で申請し直す</button>`;
+  }
+  if(r.change){
+    notes += `<div class="h-note chg">📝 変更のお願い中：<b>${calEsc(chgTextOf(r, r.change))}</b>${r.change.reason?'（'+calEsc(r.change.reason)+'）':''}<br>園長の受付を待っています。受付されるまでは元の予定のままです。</div>`;
+    acts = `<button class="h-danger" onclick="withdrawChg('${id}')">お願いを取り下げる</button>`;
+  } else if(r.status==='承認済'){
+    acts = `<button onclick="openChg('${id}')">変更・取消をお願いする</button>`;
+  } else if(r.status==='申請中'){
+    acts = `<button class="h-danger" onclick="cancelMyReq('${id}')">取り消す</button>`
+         + (r.category!=='残業' ? `<button onclick="cancelAndReapply('${id}')">日付・種別を変える</button>` : '');
+  }
+  if(r.reply){
+    const p = r.reply, who = p.by ? '（'+calEsc(p.by)+'）' : '';
+    if(p.result==='受付') notes += `<div class="h-note ok">✅ 変更のお願いを受け付けました${who}：${calEsc(p.text||'')}</div>`;
+    else if(p.result==='相談') notes += `<div class="h-note sodan">💬 変更のお願い（${calEsc(p.text||'')}）について、園長から相談があります${p.reason?'：'+calEsc(p.reason):''}<br>予定は元のままです。</div>`;
+    else if(p.result==='園長が変更') notes += `<div class="h-note">✏️ 園長が変更しました${who}：${calEsc(p.text||'')}</div>`;
+    else if(p.result==='園長が取消') notes += `<div class="h-note">🗑️ 園長が取り消しました${who}${p.reason?'：'+calEsc(p.reason):''}</div>`;
+  }
+  const has = notes || acts;
+  return `<div class="hist-item${r.status==='取消'?' is-cancel':''}${has?' has-act':''}"><div><div class="h-date">${r.date} ${r.type||''}</div><div class="h-sub">${cat} ／ ${r.createdAt}</div></div><span class="sbadge ${cls}">${stLabel(r.status)}</span>${notes}${acts?`<div class="h-acts">${acts}</div>`:''}</div>`;
+}
+function chgMd(d){ const m=String(d||'').match(/^\d{4}[-\/](\d{1,2})[-\/](\d{1,2})/); return m ? `${Number(m[1])}/${Number(m[2])}` : String(d||''); }
+function chgTextOf(r, ch){
+  if(!ch) return '';
+  if(ch.kind==='cancel') return '取り消し';
+  if(ch.kind==='type') return `${r.type} → ${ch.type}`;
+  if(ch.kind==='date') return `${chgMd(r.date)} → ${chgMd(ch.date)}`;
+  return '';
+}
+function goApplyAgain(){
+  const nav = document.querySelector(".ni[onclick*=\"'apply'\"]");
+  showPage('apply', nav);
+  window.scrollTo(0,0);
+}
+async function afterChg(msg){
+  showToast(msg);
+  try{ await syncProd(); }catch(e){}
+  renderHistory();
+  try{ if(histMode==='rec') loadRecords(); }catch(e){}
+  try{ loadGardenCal(); }catch(e){}
+}
+async function cancelMyReq(id){
+  const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  if(!confirm(`${r.date} ${r.type||''} の申請を取り消しますか？\n（まだ受付されていないので、すぐに取り消せます）`)) return;
+  const res = await API.cancelRequest(id);
+  if(!res || !res.ok){ showToast((res && res.error) || '取り消せませんでした'); return; }
+  afterChg('申請を取り消しました');
+}
+async function cancelAndReapply(id){
+  const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  if(!confirm(`${r.date} ${r.type||''} の申請を取り消して、申請の画面に進みます。\n新しい日付・種別で申請し直してください。`)) return;
+  const res = await API.cancelRequest(id);
+  if(!res || !res.ok){ showToast((res && res.error) || '取り消せませんでした'); return; }
+  try{ await syncProd(); }catch(e){}
+  goApplyAgain();
+  showToast('取り消しました。新しい日を選んで申請してください');
+}
+async function withdrawChg(id){
+  if(!confirm('出した変更のお願いを取り下げますか？（予定は元のままです）')) return;
+  const res = await API.withdrawChange(id);
+  if(!res || !res.ok){ showToast((res && res.error) || '取り下げられませんでした'); return; }
+  afterChg('お願いを取り下げました');
+}
+// 変更・取消のお願い（受付済の休み）
+let _chgId = null, _chgKind = 'cancel';
+function openChg(id){
+  const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  _chgId = id;
+  document.getElementById('chgTarget').textContent = `対象：${r.date}　${r.type||''}`;
+  const isYukyu = (r.category||'有給')==='有給' && ['全日','午前半休','午後半休'].includes(r.type);
+  document.getElementById('chgOptType').style.display = isYukyu ? '' : 'none';
+  document.getElementById('chgOptDate').style.display = r.category==='残業' ? 'none' : '';
+  const sel = document.getElementById('chgType');
+  sel.innerHTML = ['全日','午前半休','午後半休'].filter(t=>t!==r.type).map(t=>`<option value="${t}">${t==='全日'?'1日（全日）':t}</option>`).join('');
+  const t = new Date(), today = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+  // 過ぎた日の休み（取得の記録からの修正）は、過去の日にも直せるようにする
+  document.getElementById('chgDate').min = String(r.date).replace(/\//g,'-') < today ? '' : today;
+  document.getElementById('chgDate').value = '';
+  document.getElementById('chgReason').value = '';
+  setChgKind('cancel');
+  document.getElementById('chgModal').classList.add('open');
+}
+function closeChg(){ document.getElementById('chgModal').classList.remove('open'); _chgId = null; }
+function setChgKind(k){
+  _chgKind = k;
+  ['cancel','type','date'].forEach(x=>document.getElementById('chgOpt'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on', x===k));
+}
+async function submitChg(){
+  if(!_chgId) return;
+  const data = { kind:_chgKind, reason: document.getElementById('chgReason').value.trim() };
+  if(_chgKind==='type') data.type = document.getElementById('chgType').value;
+  if(_chgKind==='date'){
+    data.date = document.getElementById('chgDate').value;
+    if(!data.date){ showToast('変更したい日を選んでください'); return; }
+  }
+  const btn = document.getElementById('chgSend'); btn.disabled = true; btn.textContent = '送信中…';
+  const res = await API.requestChange(_chgId, data);
+  btn.disabled = false; btn.textContent = 'お願いを送る';
+  if(!res || !res.ok){ showToast((res && res.error) || '送れませんでした'); return; }
+  closeChg();
+  afterChg('お願いを送りました。園長の受付をお待ちください');
 }
 
 
@@ -1432,6 +1587,84 @@ async function cancelRec(id){
   if(!r || !r.ok){ showToast((r && r.error) || '取り消せませんでした'); return; }
   showToast('取り消しました'); loadRecords();
 }
+// 取得の記録の「修正をお願いする」（2026-12-14）
+//  ・確定の記録（取り込んだ記録・自分で入力した記録）… 取り消す／日付が違う／1日・時間休が違う を園長にお願いする
+//  ・有休チェッカーで受付済になった休み … 申請の「変更・取消のお願い」と同じ画面を開く
+//  園長が受付するまでは、記録は元のままです
+function recFixHtml(x){
+  let h = '';
+  if(x.reqId){
+    if(x.change) h += `<div class="h-note chg" style="margin-top:6px">📝 変更のお願い中：<b>${calEsc(chgTextOfId(x.reqId))}</b>（園長の受付待ち）</div>`;
+    else h += `<div class="h-acts" style="margin-top:6px"><button onclick="openChg('${calEsc(x.reqId)}')">修正をお願いする</button></div>`;
+    return h;
+  }
+  if(!x.id || x.status!=='確定') return '';
+  if(x.fix){
+    h += `<div class="h-note chg" style="margin-top:6px">📝 修正のお願い中：<b>${calEsc(recFixText(x, x.fix))}</b>（${calEsc(x.fix.reason||'')}）<br>園長の受付を待っています。受付されるまでは元の記録のままです。</div>`
+       + `<div class="h-acts" style="margin-top:6px"><button class="h-danger" onclick="withdrawRecFix('${calEsc(x.id)}')">お願いを取り下げる</button></div>`;
+  } else {
+    h += `<div class="h-acts" style="margin-top:6px"><button onclick="openRecFix('${calEsc(x.id)}')">修正をお願いする</button></div>`;
+  }
+  const p = x.fixReply;
+  if(p && !x.fix){
+    if(p.result==='受付') h += `<div class="h-note ok" style="margin-top:6px">✅ 修正のお願いを受け付けました：${calEsc(p.text||'')}</div>`;
+    else if(p.result==='相談') h += `<div class="h-note sodan" style="margin-top:6px">💬 修正のお願い（${calEsc(p.text||'')}）について、園長から相談があります${p.reason?'：'+calEsc(p.reason):''}</div>`;
+  }
+  return h;
+}
+function chgTextOfId(reqId){ const r = DB.getRequests().find(q=>q.id===reqId); return r ? chgTextOf(r, r.change) : ''; }
+function recKindText(kind, hours){ return kind==='時間休' ? `時間休 ${fmtH(hours)}` : kind==='半日' ? '半日' : '1日'; }
+function recFixText(x, fx){
+  if(!fx) return '';
+  if(fx.kind==='delete') return 'この日の記録を取り消す';
+  if(fx.kind==='date') return `${chgMd(x.date)} → ${chgMd(fx.date)}`;
+  if(fx.kind==='kind') return `${recKindText(x.kind, x.hours)} → ${recKindText(fx.newKind, fx.hours)}`;
+  return '';
+}
+let _rfId = null, _rfKind = 'delete';
+function openRecFix(id){
+  const x = (recCache||[]).find(z=>z.id===id); if(!x) return;
+  _rfId = id;
+  const dt = new Date(String(x.date).replace(/-/g,'/'));
+  document.getElementById('rfTarget').textContent = `対象：${dt.getMonth()+1}月${dt.getDate()}日（${DOW_JP[dt.getDay()]}）　${recKindText(x.kind, x.hours)}（${x.source||'本人入力'}）`;
+  const t = new Date(); const d = document.getElementById('rfDate');
+  d.max = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`; d.value = '';
+  const s = getLatestMe(); if(s && s.hire){ const m = String(s.hire).match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/); if(m) d.min = `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`; }
+  const part = DB.isPart(s), daily = recDaily();
+  const ks = document.getElementById('rfKindSel');
+  let opt = `<option value="1日">1日</option>`;
+  if(!part) for(let h=1; h<daily; h++) opt += `<option value="時間休:${h}">時間休 ${h}時間</option>`;
+  ks.innerHTML = opt;
+  document.getElementById('rfOptKind').style.display = part && x.kind!=='時間休' ? 'none' : '';
+  document.getElementById('rfReason').value = '';
+  setRfKind('delete');
+  document.getElementById('rfModal').classList.add('open');
+}
+function closeRecFix(){ document.getElementById('rfModal').classList.remove('open'); _rfId = null; }
+function setRfKind(k){
+  _rfKind = k;
+  ['delete','date','kind'].forEach(z=>document.getElementById('rfOpt'+z[0].toUpperCase()+z.slice(1)).classList.toggle('on', z===k));
+}
+async function submitRecFix(){
+  if(!_rfId) return;
+  const data = { kind:_rfKind, reason: document.getElementById('rfReason').value.trim() };
+  if(!data.reason){ showToast('修正の理由を入力してください'); return; }
+  if(_rfKind==='date'){ data.date = document.getElementById('rfDate').value; if(!data.date){ showToast('正しい日付を選んでください'); return; } }
+  if(_rfKind==='kind'){ const v = document.getElementById('rfKindSel').value.split(':'); data.newKind = v[0]; data.hours = v[1] ? Number(v[1]) : 0; }
+  const btn = document.getElementById('rfSend'); btn.disabled = true; btn.textContent = '送信中…';
+  const r = await API.requestHistFix(_rfId, data);
+  btn.disabled = false; btn.textContent = 'お願いを送る';
+  if(!r || !r.ok){ showToast((r && r.error) || '送れませんでした'); return; }
+  closeRecFix();
+  showToast('修正のお願いを送りました。園長の受付をお待ちください');
+  loadRecords();
+}
+async function withdrawRecFix(id){
+  if(!confirm('出した修正のお願いを取り下げますか？（記録は元のままです）')) return;
+  const r = await API.withdrawHistFix(id);
+  if(!r || !r.ok){ showToast((r && r.error) || '取り下げられませんでした'); return; }
+  showToast('お願いを取り下げました'); loadRecords();
+}
 async function loadRecords(){
   if(!me) return;
   const r = await API.getLeaveHistory(me.id);
@@ -1444,7 +1677,8 @@ function renderRecords(){
   const daily = recDaily();
   const items = [];
   (recCache || []).forEach(x => items.push({ id:x.id, date:x.date, kind:x.kind, hours:Number(x.hours)||0, days:Number(x.days)||0,
-    src: (x.source && x.source!=='本人入力') ? x.source : '本人入力', status:x.status, memo:x.memo, reason:x.reason }));
+    src: (x.source && x.source!=='本人入力') ? x.source : '本人入力', status:x.status, memo:x.memo, reason:x.reason,
+    fix:x.fix||null, fixReply:x.fixReply||null }));
   // 有休チェッカーで受付済になった有給・時間休の申請もいっしょに出す（コドモンの記録と同じ日は除く）
   const kdSet = kodomonDates(recCache, null);
   DB.getRequests().filter(q => q.staffId===me.id && q.status==='承認済' && (q.category==='有給' || q.category==='時間単位' || !q.category)
@@ -1452,7 +1686,7 @@ function renderRecords(){
     .forEach(q => {
       const d = Number(q.days)||0;
       const kind = q.category==='時間単位' ? '時間休' : (d>=1 ? '1日' : '半日');
-      items.push({ id:'', date:String(q.date||'').replace(/\//g,'-'), kind, hours: Math.round(d*daily*100)/100, days:d,
+      items.push({ id:'', reqId:q.id, change:q.change||null, date:String(q.date||'').replace(/\//g,'-'), kind, hours: Math.round(d*daily*100)/100, days:d,
         src:'有休チェッカー', status:'確定', memo:q.type||'', reason:'' });
     });
   items.sort((a,b)=> a.date<b.date ? 1 : a.date>b.date ? -1 : 0);
@@ -1496,6 +1730,7 @@ function renderRecords(){
       + (x.memo && x.src!=='有休チェッカー' ? `<div class="h-sub">📝 ${calEsc(x.memo)}</div>` : '')
       + (x.status==='差し戻し' ? `<div class="h-sub" style="color:#7b3fb5">💬 園長から${x.reason?'：'+calEsc(x.reason):'差し戻されました'}（取り消して入力し直してください）</div>` : '')
       + (canCancel ? `<button class="lh-cancel" onclick="cancelRec('${x.id}')">取り消す</button>` : '')
+      + recFixHtml(x)
       + `</div>${st}</div>`;
   });
   listEl.innerHTML = html;
@@ -2013,5 +2248,43 @@ async function submitApply(){
 })();
 </script>
 
+<!-- 変更・取消のお願い（2026-12-11） -->
+<div class="chg-modal" id="chgModal" onclick="if(event.target===this) closeChg()">
+  <div class="chg-box">
+    <div class="chg-title">変更・取消をお願いする</div>
+    <div class="chg-target" id="chgTarget"></div>
+    <div class="chg-opt" id="chgOptCancel" onclick="setChgKind('cancel')"><div class="chg-opt-h">🗑️ 取り消す</div></div>
+    <div class="chg-opt" id="chgOptType" onclick="setChgKind('type')"><div class="chg-opt-h">🌗 1日・半休を変える</div>
+      <div class="chg-opt-b"><select id="chgType" onclick="event.stopPropagation()"></select></div></div>
+    <div class="chg-opt" id="chgOptDate" onclick="setChgKind('date')"><div class="chg-opt-h">📅 別の日に変える</div>
+      <div class="chg-opt-b"><input type="date" id="chgDate" onclick="event.stopPropagation()"></div></div>
+    <div style="font-size:14px;font-weight:600;margin:6px 0 4px">理由（任意）</div>
+    <input class="chg-reason" id="chgReason" maxlength="200" placeholder="例：子どもの行事が変わったため">
+    <div style="font-size:13px;margin-top:8px;line-height:1.5">園長が受付するまでは、元の予定のままです。</div>
+    <div class="chg-btns">
+      <button style="background:#eee;color:#000" onclick="closeChg()">やめる</button>
+      <button style="background:#4169e1;color:#fff" id="chgSend" onclick="submitChg()">お願いを送る</button>
+    </div>
+  </div>
+</div>
+<!-- 取得の記録の修正のお願い（2026-12-14） -->
+<div class="chg-modal" id="rfModal" onclick="if(event.target===this) closeRecFix()">
+  <div class="chg-box">
+    <div class="chg-title">記録の修正をお願いする</div>
+    <div class="chg-target" id="rfTarget"></div>
+    <div class="chg-opt" id="rfOptDelete" onclick="setRfKind('delete')"><div class="chg-opt-h">🗑️ この日は休んでいない（記録を取り消す）</div></div>
+    <div class="chg-opt" id="rfOptDate" onclick="setRfKind('date')"><div class="chg-opt-h">📅 日付が違う</div>
+      <div class="chg-opt-b"><div style="font-size:14px;margin-bottom:4px">正しい日</div><input type="date" id="rfDate" onclick="event.stopPropagation()"></div></div>
+    <div class="chg-opt" id="rfOptKind" onclick="setRfKind('kind')"><div class="chg-opt-h">🌗 1日・時間休が違う</div>
+      <div class="chg-opt-b"><div style="font-size:14px;margin-bottom:4px">正しい区分</div><select id="rfKindSel" onclick="event.stopPropagation()"></select></div></div>
+    <div style="font-size:14px;font-weight:600;margin:6px 0 4px">理由（必須）</div>
+    <input class="chg-reason" id="rfReason" maxlength="200" placeholder="例：この日は出勤していたため">
+    <div style="font-size:13px;margin-top:8px;line-height:1.5">園長が受付するまでは、記録は元のままです。</div>
+    <div class="chg-btns">
+      <button style="background:#eee;color:#000" onclick="closeRecFix()">やめる</button>
+      <button style="background:#4169e1;color:#fff" id="rfSend" onclick="submitRecFix()">お願いを送る</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

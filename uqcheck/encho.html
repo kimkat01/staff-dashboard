@@ -65,6 +65,14 @@ tbody td{padding:11px 12px;font-size:15px;vertical-align:middle}
 .s-ok{background:var(--gl);color:var(--green)}
 .s-ng{background:var(--rl);color:var(--red)}
 .s-sodan{background:#f3ecfb;color:#7b3fb5}
+/* 申請の取消・変更のお願い（2026-12-11） */
+.s-cancel{background:#eeeeee;color:#555}
+.chg-badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:100px;background:#fff1d6;color:#8a5a00;border:1px solid #f0c050}
+tr.chg-row td{background:#fffaf0}
+.kc-chip{cursor:pointer}
+.kc-chip.chg{outline:2px solid #e0a020;outline-offset:-2px}
+.kc-menu-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.kc-menu-btns .modal-btn{width:100%;text-align:left;padding:11px 14px}
 .s-gray{background:var(--bg);color:var(--ts);border:1px solid var(--bd)}
 .s-summer{background:#fff0f7;color:#ff69b4}
 .action-row{display:flex;gap:6px}
@@ -159,6 +167,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
 </style>
 </head>
 <body>
+
 <div id="gardenErrorView" style="display:none;min-height:100vh;display:none;align-items:center;justify-content:center;background:var(--bg,#f5f6fa);padding:24px">
   <div style="max-width:360px;text-align:center;background:#fff;border-radius:12px;padding:32px 24px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
     <div style="font-size:20px;font-weight:700;color:var(--t,#000);margin-bottom:12px">UQチェッカー｜園長受付</div>
@@ -218,10 +227,11 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
         <div class="kc-legend">
           <span><span class="kc-chip" style="display:inline-block">受付済</span></span>
           <span><span class="kc-chip pend" style="display:inline-block;cursor:default">申請中</span></span>
+          <span><span class="kc-chip chg" style="display:inline-block;cursor:default">📝 変更のお願い中</span></span>
         </div>
       </div>
       <div class="kc-grid" id="kcGrid"></div>
-      <div class="kc-note">※ 「申請中」「受付済」の休みを表示しています（「相談」になった申請は出しません）。申請中の名前を押すと受付の確認画面が開きます。<br>
+      <div class="kc-note">※ 「申請中」「受付済」の休みを表示しています（「相談」になった申請は出しません）。名前を押すと、受付・相談・日付や種別の変更・取消ができます。<br>
       ※ 職員の申請画面のカレンダーにも、同じ園で休む予定の人の名前と人数が出ます（休みの種類・メモは職員には見せていません）。</div>
     </div>
     <!-- 全履歴 -->
@@ -234,6 +244,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
           <option value="申請中">申請中</option>
           <option value="承認済">受付済</option>
           <option value="却下">相談</option>
+          <option value="取消">取消</option>
         </select>
         <!-- 取得日の期間で絞り込む（2026-12-09） -->
         <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -289,7 +300,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
       <div id="recKodomonNote" style="display:none;margin-bottom:12px"></div>
       <div style="font-size:14px;margin:-8px 0 12px;line-height:1.6">職員が入力した「記録にない過去の取得」は、ここで受付すると残日数に反映されます。
         基準日以降の日は「取得済み」に、基準日の1年前〜前日は「繰越」から引きます。それより前は記録だけ（失効済みのため）。</div>
-      <div style="font-weight:700;margin:4px 0 6px">⏳ 確認待ち（職員の入力）</div>
+      <div style="font-weight:700;margin:4px 0 6px">⏳ 確認待ち（職員の入力・記録の修正のお願い）</div>
       <div class="tbl-wrap" style="max-height:none;margin-bottom:18px">
         <table>
           <thead><tr><th>氏名</th><th>取得日</th><th>区分</th><th>日数</th><th>メモ</th><th>入力日時</th><th>操作</th></tr></thead>
@@ -382,6 +393,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
     <div class="re-note" id="re_note"></div>
     <div style="font-size:13px;color:var(--tm);margin-top:8px">※ 受付済の申請の種別を変えると、職員の取得済み日数（有給・夏期・時間休）も自動で付け替えます。変更内容は「変更履歴」シートに記録されます。</div>
     <div class="modal-btns">
+      <button class="modal-btn modal-btn-ng" id="reCancelBtn" style="margin-right:auto" onclick="const id=_reId; closeReqEdit(); openAction(id,'cancel')">🗑️ この申請を取り消す</button>
       <button class="modal-btn modal-btn-cancel" onclick="closeReqEdit()">キャンセル</button>
       <button class="modal-btn modal-btn-ok" id="reSaveBtn" onclick="saveReqEdit()">保存</button>
     </div>
@@ -491,6 +503,10 @@ const DEMO_API = {
   async updateRequestDate(reqId, date, editor){ try{ return await this.request({action:'updateRequestDate',reqId,date,garden:MY_GARDEN,editor:editor||''}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
   // 申請の種別を変更する（2026-11-12追加。GAS側に updateRequestType が必要）
   async updateRequestType(reqId, category, type, days, editor){ try{ return await this.request({action:'updateRequestType',reqId,category,type,days,garden:MY_GARDEN,editor:editor||''}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
+  // 申請の取消・変更のお願い（2026-12-11 v4.1）
+  async approveChange(reqId, approver){ try{ return await this.request({action:'approveChange',reqId,approver,garden:MY_GARDEN}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
+  async rejectChange(reqId, approver, reason){ try{ return await this.request({action:'rejectChange',reqId,approver,reason:reason||'',garden:MY_GARDEN}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
+  async cancelByEncho(reqId, approver, reason){ try{ return await this.request({action:'cancelByEncho',reqId,approver,reason:reason||'',garden:MY_GARDEN}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
   async updateStaff(id, data, editor){ try{ return await this.request({action:'updateStaff',id,garden:MY_GARDEN,editor:editor||'',data:JSON.stringify(data)}); }catch(e){ return {ok:false,error:String(e&&e.message||e)}; } },
 };
 
@@ -590,8 +606,8 @@ function renderKCal(){
     if(people>=many) cls+=' many';
     const chips = list.map(r=>{
       const pend = r.status==='申請中';
-      const tip = `${r.name}　${r.type}（${stLabel(r.status)}）`;
-      return `<div class="kc-chip${pend?' pend':''}" title="${kcEsc(tip)}"${pend?` onclick="openAction('${kcEsc(r.id)}','approve')"`:''}>${kcEsc(r.name)} ${kcEsc(kcPartLabel(r))}</div>`;
+      const tip = `${r.name}　${r.type}（${stLabel(r.status)}）${r.change?'　変更のお願い：'+chgTextOf(r, r.change):''}`;
+      return `<div class="kc-chip${pend?' pend':''}${r.change?' chg':''}" title="${kcEsc(tip)}" onclick="openKcMenu('${kcEsc(r.id)}')">${r.change?'📝':''}${kcEsc(r.name)} ${kcEsc(kcPartLabel(r))}</div>`;
     }).join('');
     html += `<div class="${cls}"><div class="kc-dnum"><span class="${dow===0?'sun':dow===6?'sat':''}">${d}</span>${people?`<span class="kc-cnt">${people}人</span>`:''}</div>${chips}</div>`;
   }
@@ -609,15 +625,31 @@ function renderPending(){
   const _dk = v => parseInDate(String(v||'').slice(0,10)) || '9999-99-99';
   const reqs = DB.getRequests().filter(r=>r.status==='申請中')
     .sort((a,b)=> _dk(a.date).localeCompare(_dk(b.date)) || String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
-  const cnt = reqs.length;
+  // 受付済の休みへの「変更・取消のお願い」（2026-12-11）。お願いの届いた順
+  const chgs = DB.getRequests().filter(r=>r.status==='承認済' && r.change)
+    .sort((a,b)=> String(a.change.at||'').localeCompare(String(b.change.at||'')));
+  const cnt = reqs.length + chgs.length;
   document.getElementById('topPending').textContent = `受付待ち ${cnt}件`;
   document.getElementById('sidebarCnt').textContent = cnt;
   const ab = document.getElementById('alertBar');
-  if(cnt>0){ ab.classList.add('show'); document.getElementById('alertText').textContent=`${cnt}件の申請が受付を待っています`; }
+  if(cnt>0){ ab.classList.add('show'); document.getElementById('alertText').textContent=`${cnt}件の申請${chgs.length?'（うち変更・取消のお願い '+chgs.length+'件）':''}が受付を待っています`; }
   else ab.classList.remove('show');
   const tbody = document.getElementById('pendingBody');
-  if(!reqs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty">受付待ちの申請はありません</td></tr>`; return; }
-  tbody.innerHTML = reqs.map(r=>{
+  if(!reqs.length && !chgs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty">受付待ちの申請はありません</td></tr>`; return; }
+  const chgHtml = chgs.map(r=>`
+    <tr class="chg-row">
+      <td style="font-weight:500">${kcEsc(r.name)}</td>
+      <td>${kcEsc(r.date)}</td>
+      <td><span class="chg-badge">📝 変更・取消のお願い</span><div style="margin-top:4px">いま：${kcEsc(r.type)}（受付済）</div><div>お願い：<b>${kcEsc(chgTextOf(r, r.change))}</b></div></td>
+      <td style="font-size:14px">—</td>
+      <td style="font-size:14px;color:var(--tm)">${kcEsc(r.change.at||'')}</td>
+      <td style="font-size:14px;color:var(--ts)">${kcEsc(r.change.reason||'—')}</td>
+      <td><div class="action-row">
+        <button class="abtn abtn-ok" onclick="openAction('${kcEsc(r.id)}','chgApprove')">✓ 受付</button>
+        <button class="abtn abtn-ng" onclick="openAction('${kcEsc(r.id)}','chgReject')">💬 相談</button>
+      </div></td>
+    </tr>`).join('');
+  tbody.innerHTML = chgHtml + reqs.map(r=>{
     const s = DB.getStaffById(r.staffId);
     // 同じ日に別の休み（申請中・受付済）があれば注意を出す（2026-11-16）
     const clash = dayClashOf(r);
@@ -666,7 +698,7 @@ function renderAll(){
   const tbody=document.getElementById('allBody');
   if(!reqs.length){ tbody.innerHTML=`<tr><td colspan="7" class="empty">該当する申請がありません</td></tr>`; return; }
   tbody.innerHTML=reqs.map(r=>{
-    const cls=r.status==='承認済'?'s-ok':r.status==='却下'?'s-sodan':'s-pend';
+    const cls=r.status==='承認済'?'s-ok':r.status==='却下'?'s-sodan':r.status==='取消'?'s-cancel':'s-pend';
     const catB2 = r.category==='夏期'?'<span class="sbadge" style="background:#fff0f7;color:#ff69b4;font-size:12px">☀️</span> ':r.category==='時間単位'?'<span class="sbadge" style="background:#eef3ff;color:#4169e1;font-size:12px">⏰ 時間休</span> ':r.category==='忌引'?'<span class="sbadge" style="background:#eceff1;color:#455a64;font-size:12px">🕊️ 忌引</span> ':r.category==='残業'?'<span class="sbadge" style="background:#fff3e0;color:#b45309;font-size:12px">⏱️ 残業</span> ':''; return `<tr><td style="font-weight:500">${r.name}</td><td>${r.date}</td><td>${catB2}${reqKindText(r)}</td><td style="font-size:14px;color:var(--tm)">${r.createdAt}</td><td style="font-size:14px">${r.approver||'—'}</td><td><span class="sbadge ${cls}">${stLabel(r.status)}</span>${r.status==='却下'&&r.rejectedReason?`<div style="font-size:13px;color:var(--ts);margin-top:3px">${r.rejectedReason}</div>`:''}</td><td><button class="abtn abtn-ok" style="white-space:nowrap" onclick="openReqEdit('${r.id}')">✏️ 日付・種別</button></td></tr>`;
   }).join('');
 }
@@ -905,8 +937,13 @@ function updateReqEditPreview(){
 function openReqEdit(id){
   const r = DB.getRequests().find(x=>x.id===id);
   if(!r) return;
-  if(r.category==='残業'){ alert('残業の申請は、ここでは変更できません。\n直す必要があるときは「相談」で戻して、職員に出し直してもらってください。'); return; }
+  if(r.category==='残業'){
+    if((r.status==='申請中'||r.status==='承認済') && confirm('残業の申請は、日付・時間を変えられません。\nこの残業の申請を取り消しますか？\n（時間を直すときは、取り消してから職員に出し直してもらってください）')) openAction(id,'cancel');
+    return;
+  }
+  if(r.status==='取消'){ alert('取り消した申請は変更できません。'); return; }
   _reId = id;
+  document.getElementById('reCancelBtn').style.display = (r.status==='申請中'||r.status==='承認済') ? '' : 'none';
   document.getElementById('reInfo').innerHTML =
     `<div class="modal-row"><span class="modal-key">氏名</span><span class="modal-val">${r.name}</span></div>`+
     `<div class="modal-row"><span class="modal-key">現在の取得日</span><span class="modal-val">${showDate(r.date)||r.date}</span></div>`+
@@ -1018,6 +1055,7 @@ function openAction(reqId, action){
   const req=DB.getRequests().find(r=>r.id===reqId);
   if(!req) return;
   const modal=document.getElementById('actionModal');
+  if(action==='chgApprove' || action==='chgReject' || action==='cancel'){ openActionChg(req, action); return; }
   document.getElementById('modalTitle').textContent=action==='approve'?'✓ 受付の確認':'💬 相談する';
   document.getElementById('modalBody').innerHTML=`
     <div class="modal-row"><span class="modal-key">申請者</span><span class="modal-val">${req.name}</span></div>
@@ -1035,6 +1073,7 @@ function openAction(reqId, action){
 
 // デモ専用GASにも反映し、職員側の画面にも承認・却下結果が届くようにする
 async function execAction(){
+  if(currentAction==='chgApprove' || currentAction==='chgReject' || currentAction==='cancel'){ return execActionChg(); }
   const approver=getApprover();
   const reason = currentAction==='reject' ? (document.getElementById('rejectReason')?.value||'') : '';
   document.querySelectorAll('#modalBtns button').forEach(b=>b.disabled=true);
@@ -1060,6 +1099,94 @@ async function execAction(){
   else await DEMO_API.rejectRequest(currentReqId, approver, reason);
   uqLogPost();
   syncDemo();
+}
+
+// ============================================================
+// 申請の取消・変更のお願い（2026-12-11）
+// ・受付済の休みに職員から「変更・取消のお願い」が届いたら、受付待ちの一覧の上に出す
+//   受付 … お願いのとおりに変える（取消なら使った日数を戻す・半休⇔1日は差の分を付け替える）
+//   相談 … 元の予定のまま。理由を職員に返す
+// ・休み予定カレンダーの名前を押すと、その申請への操作（受付・相談・日付種別の変更・取消）を選べる
+// ============================================================
+function chgMd(d){ const m=String(d||'').match(/^\d{4}[-\/](\d{1,2})[-\/](\d{1,2})/); return m ? `${Number(m[1])}/${Number(m[2])}` : String(d||''); }
+function chgTextOf(r, ch){
+  if(!ch) return '';
+  if(ch.kind==='cancel') return '取り消し';
+  if(ch.kind==='type') return `${r.type} → ${ch.type}`;
+  if(ch.kind==='date') return `${chgMd(r.date)} → ${chgMd(ch.date)}`;
+  return '';
+}
+function openKcMenu(id){
+  const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  currentReqId = id; currentAction = null;
+  document.getElementById('modalTitle').textContent = `${r.name}さんの休み`;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-row"><span class="modal-key">日付</span><span class="modal-val">${kcEsc(r.date)}</span></div>
+    <div class="modal-row"><span class="modal-key">種別</span><span class="modal-val">${kcEsc(reqKindText(r))}</span></div>
+    <div class="modal-row"><span class="modal-key">状態</span><span class="modal-val">${kcEsc(stLabel(r.status))}</span></div>
+    ${r.memo?`<div class="modal-row"><span class="modal-key">メモ</span><span class="modal-val">${kcEsc(r.memo)}</span></div>`:''}
+    ${r.change?`<div class="modal-row"><span class="modal-key">変更のお願い</span><span class="modal-val"><b>${kcEsc(chgTextOf(r,r.change))}</b>${r.change.reason?'（'+kcEsc(r.change.reason)+'）':''}</span></div>`:''}`;
+  const b = [];
+  const q = `'${kcEsc(id)}'`;
+  if(r.change){
+    b.push(`<button class="modal-btn modal-btn-ok" onclick="openAction(${q},'chgApprove')">✓ 変更のお願いを受付する</button>`);
+    b.push(`<button class="modal-btn modal-btn-ng" onclick="openAction(${q},'chgReject')">💬 変更のお願いに相談で返す</button>`);
+  }
+  if(r.status==='申請中'){
+    b.push(`<button class="modal-btn modal-btn-ok" onclick="openAction(${q},'approve')">✓ 受付する</button>`);
+    b.push(`<button class="modal-btn modal-btn-ng" onclick="openAction(${q},'reject')">💬 相談する</button>`);
+  }
+  if(r.category!=='残業') b.push(`<button class="modal-btn modal-btn-cancel" onclick="document.getElementById('actionModal').classList.remove('open'); openReqEdit(${q})">✏️ 日付・種別を変える</button>`);
+  b.push(`<button class="modal-btn modal-btn-cancel" style="color:var(--red)" onclick="openAction(${q},'cancel')">🗑️ 取り消す</button>`);
+  b.push(`<button class="modal-btn modal-btn-cancel" onclick="document.getElementById('actionModal').classList.remove('open')">閉じる</button>`);
+  document.getElementById('modalBtns').innerHTML = `<div class="kc-menu-btns" style="width:100%">${b.join('')}</div>`;
+  document.getElementById('actionModal').classList.add('open');
+}
+function openActionChg(req, action){
+  currentReqId = req.id; currentAction = action;
+  const t = action==='chgApprove' ? '✓ 変更のお願いを受付' : action==='chgReject' ? '💬 変更のお願いに相談で返す' : '🗑️ 申請を取り消す';
+  document.getElementById('modalTitle').textContent = t;
+  let body = `
+    <div class="modal-row"><span class="modal-key">職員</span><span class="modal-val">${kcEsc(req.name)}</span></div>
+    <div class="modal-row"><span class="modal-key">いまの予定</span><span class="modal-val">${kcEsc(req.date)}　${kcEsc(reqKindText(req))}（${kcEsc(stLabel(req.status))}）</span></div>`;
+  if(action!=='cancel' && req.change){
+    body += `<div class="modal-row"><span class="modal-key">お願い</span><span class="modal-val"><b>${kcEsc(chgTextOf(req, req.change))}</b></span></div>
+    <div class="modal-row"><span class="modal-key">理由</span><span class="modal-val">${kcEsc(req.change.reason||'なし')}</span></div>`;
+  }
+  if(action==='chgApprove'){
+    const ch = req.change||{};
+    const note = ch.kind==='cancel' ? (req.status==='承認済' && req.category!=='忌引' && req.category!=='残業' ? `受付すると取り消され、使った ${req.days}日 が残日数に戻ります。` : '受付すると取り消されます。')
+               : ch.kind==='type' ? `受付すると「${kcEsc(ch.type)}」に変わり、残日数も差の分だけ付け替えます。`
+               : `受付すると ${kcEsc(chgMd(ch.date))} に変わります。シフトをご確認ください。`;
+    body += `<div style="font-size:14px;margin-top:10px">${note}</div>`;
+  } else if(action==='chgReject'){
+    body += `<div class="modal-label">職員さんへの相談内容</div><textarea class="modal-input" id="rejectReason" rows="3" placeholder="例：その日は人が足りないので、別の日にできないか相談させてください。"></textarea><div style="font-size:13px;color:var(--tm);margin-top:6px">予定は元のままです。</div>`;
+  } else {
+    body += `<div class="modal-label">取り消す理由（職員さんに伝わります）</div><textarea class="modal-input" id="rejectReason" rows="2" placeholder="例：本人と話して取り消すことにしました"></textarea>
+    <div style="font-size:13px;color:var(--tm);margin-top:6px">${req.status==='承認済' && req.category!=='忌引' && req.category!=='残業' ? `受付済なので、使った ${req.days}日 を残日数に戻します。` : ''}職員さんの画面に「園長が取り消しました」と出ます。</div>`;
+  }
+  document.getElementById('modalBody').innerHTML = body;
+  const okCls = action==='chgApprove' ? 'modal-btn-ok' : 'modal-btn-ng';
+  const okTxt = action==='chgApprove' ? '受付する' : action==='chgReject' ? '相談として送る' : '取り消す';
+  document.getElementById('modalBtns').innerHTML = `
+    <button class="modal-btn modal-btn-cancel" onclick="document.getElementById('actionModal').classList.remove('open')">キャンセル</button>
+    <button class="modal-btn ${okCls}" onclick="execAction()">${okTxt}</button>`;
+  document.getElementById('actionModal').classList.add('open');
+}
+async function execActionChg(){
+  const approver = getApprover();
+  const reason = (document.getElementById('rejectReason')||{}).value || '';
+  document.querySelectorAll('#modalBtns button').forEach(b=>b.disabled=true);
+  let res;
+  if(currentAction==='chgApprove') res = await DEMO_API.approveChange(currentReqId, approver);
+  else if(currentAction==='chgReject') res = await DEMO_API.rejectChange(currentReqId, approver, reason);
+  else res = await DEMO_API.cancelByEncho(currentReqId, approver, reason);
+  document.querySelectorAll('#modalBtns button').forEach(b=>b.disabled=false);
+  if(!res || !res.ok){ alert((res && res.error) || 'うまくいきませんでした。もう一度お試しください'); return; }
+  document.getElementById('actionModal').classList.remove('open');
+  uqLogPost();
+  await syncDemo();
+  refreshAll();
 }
 
 // ============================================================
@@ -1117,9 +1244,15 @@ function renderRecPend(){
   const body = document.getElementById('recPendBody'), cnt = document.getElementById('recCnt');
   if(recAll===null){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">取得の記録を読み込めません（サーバー（GAS）の更新がまだかもしれません）</td></tr>'; cnt.style.display='none'; return; }
   const p = recAll.filter(x=>x.status==='確認待ち');
-  cnt.textContent = p.length; cnt.style.display = p.length ? '' : 'none';
-  if(!p.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">確認待ちはありません</td></tr>'; return; }
-  body.innerHTML = p.map(x=>`<tr><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
+  const fx = recAll.filter(x=>x.status==='確定' && x.fix);   // 職員からの修正のお願い（2026-12-14）
+  cnt.textContent = p.length + fx.length; cnt.style.display = (p.length + fx.length) ? '' : 'none';
+  if(!p.length && !fx.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">確認待ちはありません</td></tr>'; return; }
+  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : '1日';
+  body.innerHTML = fx.map(x=>`<tr class="chg-row"><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
+    <td><span class="chg-badge">📝 修正のお願い</span><div style="margin-top:4px">いま：${recEsc(kt(x.kind,x.hours))}（${recEsc(x.source||'')}）</div><div>お願い：<b>${recEsc(recFixText(x, x.fix))}</b></div></td>
+    <td>${x.days}日</td><td>${recEsc(x.fix.reason||'')}</td><td style="font-size:14px">${recEsc(x.fix.at||'')}</td>
+    <td style="white-space:nowrap"><button class="abtn abtn-ok" onclick="recFixApprove('${x.id}',this)">受付</button>
+    <button class="abtn abtn-ng" onclick="recFixReject('${x.id}',this)">相談</button></td></tr>`).join('') + p.map(x=>`<tr><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
     <td>${x.kind==='時間休' ? '時間休 '+x.hours+'時間' : '1日'}</td><td>${x.days}日</td><td>${recEsc(x.memo)}</td><td style="font-size:14px">${recEsc(x.inputAt)}</td>
     <td style="white-space:nowrap"><button class="abtn abtn-ok" onclick="recConfirm('${x.id}',this)">受付</button>
     <button class="abtn abtn-ng" onclick="recReturn('${x.id}',this)">差し戻し</button></td></tr>`).join('');
@@ -1141,6 +1274,37 @@ async function recReturn(id, btn){
   if(!r || !r.ok){ if(btn) btn.disabled = false; alert('差し戻しできませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
   await loadRecAll();
 }
+// 取得の記録の修正のお願い（2026-12-14）
+function recFixText(x, fx){
+  if(!fx) return '';
+  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : '1日';
+  if(fx.kind==='delete') return 'この日の記録を取り消す';
+  if(fx.kind==='date') return `${chgMd(x.date)} → ${chgMd(fx.date)}`;
+  if(fx.kind==='kind') return `${kt(x.kind,x.hours)} → ${kt(fx.newKind,fx.hours)}`;
+  return '';
+}
+async function recFixApprove(id, btn){
+  const x = (recAll||[]).find(z=>z.id===id); if(!x || !x.fix) return;
+  const imported = x.source && x.source!=='本人入力';
+  const msg = `${x.name}さん ${x.date} の記録を「${recFixText(x, x.fix)}」に直します。\n`
+    + (imported ? '\n※ コドモン・休暇管理簿から取り込んだ記録なので、残日数は自動では変わりません。\n　必要なら「職員の残日数」で直してください。'
+                : '\n残日数も、直した内容に合わせて付け替えます。')
+    + '\n\n受付しますか？';
+  if(!confirm(msg)) return;
+  if(btn) btn.disabled = true;
+  let r = null; try{ r = await DEMO_API.request({action:'approveHistFix', id, garden: MY_GARDEN, approver: getApprover()}); }catch(e){}
+  if(!r || !r.ok){ if(btn) btn.disabled = false; alert('受付できませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
+  alert('受付しました。' + (r.applied ? '\n' + r.applied : ''));
+  await loadRecAll(); syncDemo();
+}
+async function recFixReject(id, btn){
+  const reason = prompt('職員さんへの相談内容（記録は元のままです）', '');
+  if(reason===null) return;
+  if(btn) btn.disabled = true;
+  let r = null; try{ r = await DEMO_API.request({action:'rejectHistFix', id, garden: MY_GARDEN, approver: getApprover(), reason}); }catch(e){}
+  if(!r || !r.ok){ if(btn) btn.disabled = false; alert('送れませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
+  await loadRecAll();
+}
 function renderRecStaffSel(){
   const sel = document.getElementById('recStaffSel'), cur = sel.value;
   const staff = DB.getStaff();
@@ -1154,7 +1318,7 @@ function renderRecList(){
   if(!s){ body.innerHTML=''; tot.textContent=''; return; }
   const daily = Number(s.dailyHours)>0 ? Number(s.dailyHours) : 8;
   const items = (recAll||[]).filter(x=>String(x.staffId)===String(id)).map(x=>({date:x.date, kind:x.kind, hours:Number(x.hours)||0, days:Number(x.days)||0,
-    src:x.source, status:x.status, note:[x.memo, x.reason?'差し戻し理由：'+x.reason:'', x.applied].filter(Boolean).join('／')}));
+    src:x.source, status:x.status, note:[x.fix?'📝 修正のお願い中：'+recFixText(x,x.fix):'', x.memo, x.reason?'差し戻し理由：'+x.reason:'', x.applied].filter(Boolean).join('／')}));
   const kdSet = kodomonDates(recAll, id);   // コドモンの記録と同じ日の申請は二重に数えない
   DB.getRequests().filter(q=>String(q.staffId)===String(id) && q.status==='承認済' && (q.category==='有給'||q.category==='時間単位'||!q.category)
       && !kdSet.has(String(q.date||'').replace(/\//g,'-').slice(0,10)))
