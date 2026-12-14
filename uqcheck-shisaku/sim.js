@@ -11,7 +11,10 @@
   var KEY = 'uq_shisaku_sim_v1';
   function load(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){ return {}; } }
   function save(st){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
-  var st = load(); st.patch = st.patch || {}; st.orig = st.orig || {}; st.seen = st.seen || {};
+  var st;
+  // もう一方の画面（職員⇔園長）で試した内容も拾えるよう、使うたびに読み直す
+  function refresh(){ st = load(); st.patch = st.patch || {}; st.orig = st.orig || {}; st.seen = st.seen || {}; }
+  refresh();
 
   function ts(){ var d=new Date(), p=function(n){ return String(n).padStart(2,'0'); };
     return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
@@ -31,16 +34,25 @@
     if(ch.kind==='date') return md(r.date) + ' → ' + md(ch.date);
     return '';
   }
+  function histKt(k, h){ return k==='時間休' ? '時間休 '+(Math.round(Number(h)*100)/100)+'時間' : '1日'; }
+  function histText(r, x){
+    if(x.kind==='delete') return 'この日の記録を取り消す';
+    if(x.kind==='date') return md(r.date) + ' → ' + md(x.date);
+    if(x.kind==='kind') return histKt(r.kind, r.hours) + ' → ' + histKt(x.newKind, x.hours);
+    return '';
+  }
   function ok(id){ return Promise.resolve({ ok:true, data: cur(id), simulated:true }); }
   function ng(msg){ return Promise.resolve({ ok:false, error: msg }); }
 
   // ---- 読み込み結果に練習の内容を重ねる ----
   function patchList(list){
+    refresh();
     (list || []).forEach(function(r){ if(r && r.id && !st.patch[r.id]) st.seen[r.id] = r; });
     save(st);
     return (list || []).map(function(r){ return (r && st.patch[r.id]) ? Object.assign({}, r, st.patch[r.id]) : r; });
   }
   function patchCal(list){
+    refresh();
     list = (list || []).slice();
     Object.keys(st.patch).forEach(function(id){
       var o = st.orig[id], c = cur(id); if(!o || !c) return;
@@ -55,9 +67,10 @@
   }
 
   // ---- 書き込みの操作をこの端末の中で再現する ----
-  var WRITE_BLOCK = ['addRequest','updateStaff','addLeaveHistory','cancelLeaveHistory','confirmLeaveHistory','returnLeaveHistory'];
+  var WRITE_BLOCK = ['addRequest','updateStaff','addLeaveHistory','cancelLeaveHistory','confirmLeaveHistory','returnLeaveHistory'];   // 取得の記録の「修正のお願い」は下で再現する
   function simulate(p){
-    var id = p.reqId, r = id ? cur(id) : null, by = p.approver || p.editor || '園長';
+    refresh();
+    var id = p.reqId || p.id, r = id ? cur(id) : null, by = p.approver || p.editor || "園長";
     switch(p.action){
       case 'cancelRequest':
         if(!r) return ng('申請が見つかりません');
@@ -99,6 +112,37 @@
         setPatch(id, { status:'取消', rejectedReason:'園長が取り消し' + (p.reason ? '（'+p.reason+'）' : ''), change:null,
                        reply:{ result:'園長が取消', text:'取り消し', reason:String(p.reason||''), by:by, at:ts() } });
         return ok(id);
+      // 取得の記録の修正のお願い（2026-12-14）
+      case 'requestHistFix': {
+        if(!r) return ng('記録が見つかりません');
+        if(r.status!=='確定') return ng('確定した記録だけ、修正をお願いできます');
+        if(r.fix) return ng('この記録には、すでに修正のお願いを出しています');
+        var hd = {}; try{ hd = JSON.parse(p.data || '{}'); }catch(e){}
+        if(!String(hd.reason||'').trim()) return ng('修正の理由を入力してください');
+        var fx = { kind:hd.kind, reason:String(hd.reason), at:ts() };
+        if(hd.kind==='date'){ if(!hd.date) return ng('正しい日付を選んでください'); fx.date = hd.date; }
+        else if(hd.kind==='kind'){ fx.newKind = hd.newKind==='時間休' ? '時間休' : '1日'; fx.hours = fx.newKind==='1日' ? 8 : Number(hd.hours); fx.days = fx.newKind==='1日' ? 1 : Math.round(fx.hours/8*1000)/1000; }
+        else if(hd.kind!=='delete') return ng('修正の内容を選んでください');
+        setPatch(id, { fix:fx, fixReply:null });
+        return ok(id);
+      }
+      case 'withdrawHistFix':
+        if(!r) return ng('記録が見つかりません');
+        setPatch(id, { fix:null });
+        return ok(id);
+      case 'approveHistFix': {
+        if(!r || !r.fix) return ng('この記録には修正のお願いがありません');
+        var x = r.fix, hf = { fix:null, fixReply:{ result:'受付', text:histText(r, x), by:by, at:ts() } };
+        if(x.kind==='delete') hf.status = '取消';
+        if(x.kind==='date') hf.date = x.date;
+        if(x.kind==='kind'){ hf.kind = x.newKind; hf.hours = x.hours; hf.days = x.days; }
+        setPatch(id, hf);
+        return Promise.resolve({ ok:true, data:cur(id), applied:'（試作版のため、残日数は変わりません）' });
+      }
+      case 'rejectHistFix':
+        if(!r || !r.fix) return ng('この記録には修正のお願いがありません');
+        setPatch(id, { fix:null, fixReply:{ result:'相談', text:histText(r, r.fix), reason:String(p.reason||''), by:by, at:ts() } });
+        return ok(id);
       case 'approveRequest':
         if(!r) return ng('申請が見つかりません');
         setPatch(id, { status:'承認済', approver:by, approvedAt:ts() });
@@ -135,6 +179,7 @@
       return Promise.resolve(orig.apply(self, args)).then(function(res){
         if(res && res.ok && Array.isArray(res.data)){
           if(a==='getRequests' || a==='getPending') res.data = patchList(res.data);
+          else if(a==='getLeaveHistory') res.data = patchList(res.data).filter(function(x){ return x.status!=='取消'; });
           else if(a==='getGardenCalendar') res.data = patchCal(res.data);
         }
         return res;

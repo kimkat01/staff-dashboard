@@ -14,6 +14,14 @@
 //  ・approveChange … 園長がお願いを受付する。取消なら使った日数を戻す。半休⇔1日は差の分を戻す・足す
 //  ・rejectChange … 園長がお願いに「相談」で返す（元の予定のまま）
 //  ・cancelByEncho … 園長が申請（申請中・受付済）を取り消す。受付済なら使った日数を戻す
+//  ・取得履歴（入職からの取得の記録）にも「修正のお願い」を追加（2026-12-14）
+//      取得履歴シートに2列追加（無ければ自動で足す）：R列「修正のお願い」・S列「修正の返事」（JSON）
+//      requestHistFix … 職員が自分の「確定」の記録について修正をお願いする
+//          kind＝delete（この日は休んでいない）／date（日付が違う）／kind（1日・時間休が違う）。理由は必須
+//      withdrawHistFix … 職員がお願いを取り下げる
+//      approveHistFix … 園長が受付する。本人入力の記録は、前に残日数へ反映した分を戻してから直した内容で反映し直す
+//          取り込んだ記録（コドモン・休暇管理簿）は記録だけ直す（残日数は取り込み時点で入っているため、自動では変えない）
+//      rejectHistFix … 園長が「相談」で返す（記録は元のまま）
 //  ・園長が日付・種別を直接変えたとき（updateRequestDate・updateRequestType）も、P列に「園長が変更」と残す
 //    （職員の画面に「園長が変更しました」と出すため）。出ていたお願いは取り下げ扱いにする
 //
@@ -224,6 +232,19 @@ function doGet(e) {
     }
     if (action === 'confirmLeaveHistory') {
       return response(confirmLeaveHistory_(e.parameter.id, e.parameter.garden, e.parameter.approver), callback);
+    }
+    // v4.1：取得の記録の修正のお願い
+    if (action === 'requestHistFix') {
+      return response(requestHistFix_(e.parameter.id, e.parameter.staffId, e.parameter.garden, JSON.parse(e.parameter.data || '{}')), callback);
+    }
+    if (action === 'withdrawHistFix') {
+      return response(withdrawHistFix_(e.parameter.id, e.parameter.staffId, e.parameter.garden), callback);
+    }
+    if (action === 'approveHistFix') {
+      return response(approveHistFix_(e.parameter.id, e.parameter.garden, e.parameter.approver), callback);
+    }
+    if (action === 'rejectHistFix') {
+      return response(rejectHistFix_(e.parameter.id, e.parameter.garden, e.parameter.approver, e.parameter.reason), callback);
     }
     if (action === 'returnLeaveHistory') {
       return response(returnLeaveHistory_(e.parameter.id, e.parameter.garden, e.parameter.approver, e.parameter.reason), callback);
@@ -916,7 +937,9 @@ function rowToHist_(r) {
     id: String(r[0]), staffId: String(r[1]), name: r[2], garden: r[3], date: histDate_(r[4]),
     kind: r[5], hours: Number(r[6]) || 0, days: Number(r[7]) || 0, source: r[8], status: r[9],
     inputBy: r[10], inputAt: histTs_(r[11]), confirmBy: r[12], confirmAt: histTs_(r[13]),
-    memo: r[14] || '', reason: r[15] || '', applied: r[16] || ''
+    memo: r[14] || '', reason: r[15] || '', applied: r[16] || '',
+    fix: jsonOf_(r[17]),        // v4.1：職員からの修正のお願い（無ければ null）
+    fixReply: jsonOf_(r[18])    // v4.1：修正のお願いへの返事（無ければ null）
   };
 }
 function getLeaveHistory_(staffId, garden) {
@@ -1020,42 +1043,9 @@ function confirmLeaveHistory_(id, garden, approver) {
     if (!f) return { ok: false, error: '記録が見つかりません' };
     if (String(f.row[3]) !== String(garden || '')) return { ok: false, error: 'この園の記録ではありません' };
     if (f.row[9] !== '確認待ち') return { ok: false, error: '確認待ちの記録ではありません（すでに受付済みかもしれません）' };
-    const staffId = String(f.row[1]);
-    const date = histDate_(f.row[4]);
-    const kind = String(f.row[5]);
-    const days = Number(f.row[7]) || 0;
-    // 職員マスタに反映
-    const ms = SS.getSheetByName(SHEET_STAFF);
-    const rows = ms.getDataRange().getValues();
-    let r = -1;
-    for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === staffId) { r = i; break; }
-    if (r < 0) return { ok: false, error: '職員マスタに職員が見つかりません' };
-    const grant = histDate_(rows[r][18]);   // S列 基準日
-    let prevStart = '';
-    if (grant) { const g = ymd_(grant); prevStart = Utilities.formatDate(new Date(g.getFullYear() - 1, g.getMonth(), g.getDate()), 'Asia/Tokyo', 'yyyy-MM-dd'); }
-    const r3 = v => Math.round(v * 1000) / 1000;
-    const logs = [];
-    let applied = '';
-    if (grant && date >= grant) {
-      const b = Number(rows[r][6]) || 0;
-      ms.getRange(r + 1, 7).setValue(r3(b + days));
-      logs.push([new Date(), garden, staffId, rows[r][1], '取得済み', String(b), String(r3(b + days)), (approver || '園長') + '（取得履歴 ' + date + '）']);
-      if (kind === '時間休') {
-        const bh = Number(rows[r][10]) || 0;
-        ms.getRange(r + 1, 11).setValue(r3(bh + days));
-        logs.push([new Date(), garden, staffId, rows[r][1], '時間休取得済', String(bh), String(r3(bh + days)), (approver || '園長') + '（取得履歴 ' + date + '）']);
-      }
-      applied = '今期（取得済みに加算）';
-    } else if (grant && date >= prevStart) {
-      const b = Number(rows[r][5]) || 0;
-      const a = Math.max(0, r3(b - days));
-      ms.getRange(r + 1, 6).setValue(a);
-      logs.push([new Date(), garden, staffId, rows[r][1], '繰越', String(b), String(a), (approver || '園長') + '（取得履歴 ' + date + '）']);
-      applied = '前期（繰越から減算）';
-    } else {
-      applied = '反映なし（失効済みの期間）';
-    }
-    writeEditLog(logs);
+    const res = applyHistToMaster_(String(f.row[1]), garden, histDate_(f.row[4]), String(f.row[5]), Number(f.row[7]) || 0, approver);
+    if (res.error) return { ok: false, error: res.error };
+    const applied = res.applied;
     sh.getRange(f.i + 1, 10).setValue('確定');
     sh.getRange(f.i + 1, 13, 1, 2).setValues([[approver || '園長', new Date()]]);
     sh.getRange(f.i + 1, 17).setValue(applied);
@@ -1297,5 +1287,235 @@ function sendChangeResultMail_(req, result, text, reason) {
     GmailApp.sendEmail(staff.email, `【UQ checker】${head} - ${req.date}`,
       `${req.name} さん\n\n${head}。\n\n■ 対象の休み：${req.date}　${req.type}\n■ 内容：${text}\n` +
       (reason ? `■ 園長から：${reason}\n` : '') + `\n──\nUQ checker`);
+  } catch (e) { Logger.log('メール送信エラー: ' + e.message); }
+}
+
+
+// ============================================================
+// v4.1：取得の記録（取得履歴）の修正のお願い（2026-12-14）
+// ============================================================
+const HIST_FIX_COL = 18;     // R列：修正のお願い（JSON）
+const HIST_REPLY_COL = 19;   // S列：修正の返事（JSON）
+function ensureHistCols_(sh) {
+  if (sh.getMaxColumns() < HIST_REPLY_COL) sh.insertColumnsAfter(sh.getMaxColumns(), HIST_REPLY_COL - sh.getMaxColumns());
+  const h = sh.getRange(1, HIST_FIX_COL, 1, 2).getValues()[0];
+  if (h[0] !== '修正のお願い' || h[1] !== '修正の返事') {
+    sh.getRange(1, HIST_FIX_COL, 1, 2).setValues([['修正のお願い', '修正の返事']])
+      .setFontWeight('bold').setBackground('#4169e1').setFontColor('#ffffff');
+  }
+}
+function setHistFixCells_(sh, i, fix, reply) {
+  ensureHistCols_(sh);
+  if (fix !== undefined) sh.getRange(i + 1, HIST_FIX_COL).setValue(fix ? JSON.stringify(fix) : '');
+  if (reply !== undefined) sh.getRange(i + 1, HIST_REPLY_COL).setValue(reply ? JSON.stringify(reply) : '');
+}
+function histKindText_(kind, hours) { return kind === '時間休' ? '時間休 ' + (Math.round(Number(hours) * 100) / 100) + '時間' : '1日'; }
+function histFixText_(row, fix) {
+  if (!fix) return '';
+  if (fix.kind === 'delete') return 'この日の記録を取り消す';
+  if (fix.kind === 'date') return mdOf_(histDate_(row[4])) + ' → ' + mdOf_(fix.date);
+  if (fix.kind === 'kind') return histKindText_(row[5], row[6]) + ' → ' + histKindText_(fix.newKind, fix.hours);
+  return '';
+}
+// 記録1件分を職員マスタ（残日数）に反映する。sign＝1で足す、-1で戻す
+//  基準日以降 … 取得済み（G列）。時間休なら時間休取得済（K列）も
+//  基準日の1年前〜前日 … 繰越（F列）から引く（戻すときは足す）
+//  それより前 … 反映なし
+function applyHistToMaster_(staffId, garden, date, kind, days, approver, sign, forceLabel) {
+  sign = sign === -1 ? -1 : 1;
+  const ms = SS.getSheetByName(SHEET_STAFF);
+  const rows = ms.getDataRange().getValues();
+  let r = -1;
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(staffId)) { r = i; break; }
+  if (r < 0) return { error: '職員マスタに職員が見つかりません' };
+  const grant = histDate_(rows[r][18]);   // S列 基準日
+  let prevStart = '';
+  if (grant) { const g = ymd_(grant); prevStart = Utilities.formatDate(new Date(g.getFullYear() - 1, g.getMonth(), g.getDate()), 'Asia/Tokyo', 'yyyy-MM-dd'); }
+  const r3 = v => Math.round(v * 1000) / 1000;
+  const who = (approver || '園長') + '（取得履歴 ' + date + (sign < 0 ? ' の修正で戻し' : '') + '）';
+  const logs = [];
+  // 戻すときは、前に反映したときの区分（反映先）に合わせる
+  let where = forceLabel || ((grant && date >= grant) ? '今期' : (grant && date >= prevStart) ? '前期' : 'なし');
+  if (String(where).indexOf('今期') === 0) where = '今期';
+  else if (String(where).indexOf('前期') === 0) where = '前期';
+  else where = 'なし';
+  let applied;
+  if (where === '今期') {
+    const b = Number(rows[r][6]) || 0, a = Math.max(0, r3(b + sign * days));
+    ms.getRange(r + 1, 7).setValue(a);
+    logs.push([new Date(), garden, staffId, rows[r][1], '取得済み', String(b), String(a), who]);
+    if (kind === '時間休') {
+      const bh = Number(rows[r][10]) || 0, ah = Math.max(0, r3(bh + sign * days));
+      ms.getRange(r + 1, 11).setValue(ah);
+      logs.push([new Date(), garden, staffId, rows[r][1], '時間休取得済', String(bh), String(ah), who]);
+    }
+    applied = '今期（取得済みに加算）';
+  } else if (where === '前期') {
+    const b = Number(rows[r][5]) || 0, a = Math.max(0, r3(b - sign * days));
+    ms.getRange(r + 1, 6).setValue(a);
+    logs.push([new Date(), garden, staffId, rows[r][1], '繰越', String(b), String(a), who]);
+    applied = '前期（繰越から減算）';
+  } else {
+    applied = '反映なし（失効済みの期間）';
+  }
+  writeEditLog(logs);
+  return { applied: applied };
+}
+function withHistLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = histSheet_();
+    ensureHistCols_(sh);
+    return fn(sh, sh.getDataRange().getValues());
+  } finally {
+    lock.releaseLock();
+  }
+}
+function findHistIn_(rows, id, garden, staffId) {
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) !== String(id)) continue;
+    if (String(rows[i][3]) !== String(garden || '')) return { error: 'この園の記録ではありません' };
+    if (staffId != null && String(rows[i][1]) !== String(staffId)) return { error: 'ご本人の記録ではありません' };
+    return { i: i };
+  }
+  return { error: '記録が見つかりません' };
+}
+// 同じ人・同じ日に、ほかの記録や申請（申請中・受付済）がないか
+function histDayTaken_(rows, staffId, date, skipI) {
+  for (let i = 1; i < rows.length; i++) {
+    if (i === skipI || rows[i][0] === '' || String(rows[i][1]) !== String(staffId)) continue;
+    if (histDate_(rows[i][4]) !== date) continue;
+    if (rows[i][9] === '確定' || rows[i][9] === '確認待ち') return date + ' はすでに記録があります（' + rows[i][9] + '）';
+  }
+  const rq = SS.getSheetByName(SHEET_REQUESTS);
+  if (rq) {
+    const rr = rq.getDataRange().getValues();
+    for (let i = 1; i < rr.length; i++) {
+      if (rr[i][0] === '' || String(rr[i][1]) !== String(staffId) || formatDate(rr[i][4]) !== date) continue;
+      if ((rr[i][9] === '申請中' || rr[i][9] === '承認済') && String(rr[i][7]) !== '残業') return date + ' は有休チェッカーで申請済みです';
+    }
+  }
+  return '';
+}
+function isImportedHist_(row) { return String(row[8] || '') !== '本人入力'; }
+
+// 職員：自分の「確定」の記録について、修正をお願いする
+function requestHistFix_(id, staffId, garden, data) {
+  return withHistLock_((sh, rows) => {
+    const f = findHistIn_(rows, id, garden, staffId);
+    if (f.error) return { ok: false, error: f.error };
+    const row = rows[f.i];
+    if (String(row[9]) !== '確定') return { ok: false, error: '確定した記録だけ、修正をお願いできます（確認待ちは取り消して入力し直してください）' };
+    if (jsonOf_(row[17])) return { ok: false, error: 'この記録には、すでに修正のお願いを出しています' };
+    const reason = String(data.reason || '').trim().slice(0, 200);
+    if (!reason) return { ok: false, error: '修正の理由を入力してください' };
+    const fix = { kind: String(data.kind || ''), reason: reason, at: nowTs_() };
+    const staff = getStaffById(String(staffId));
+    if (fix.kind === 'delete') {
+      // そのまま
+    } else if (fix.kind === 'date') {
+      const nd = histDate_(data.date);
+      if (!ymd_(nd)) return { ok: false, error: '正しい日付を選んでください' };
+      const today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
+      if (nd > today) return { ok: false, error: '今日より先の日にはできません' };
+      if (staff && staff.hire && nd < histDate_(staff.hire)) return { ok: false, error: '入職日より前の日にはできません' };
+      if (nd === histDate_(row[4])) return { ok: false, error: 'いまと同じ日です' };
+      const t = histDayTaken_(rows, staffId, nd, f.i);
+      if (t) return { ok: false, error: t };
+      fix.date = nd;
+    } else if (fix.kind === 'kind') {
+      const nk = data.newKind === '時間休' ? '時間休' : '1日';
+      const daily = staff && Number(staff.dailyHours) > 0 ? Number(staff.dailyHours) : 8;
+      const h = nk === '1日' ? daily : Number(data.hours);
+      if (nk === '時間休' && (!(h > 0) || h >= daily)) return { ok: false, error: '時間休は1日の所定時間（' + daily + '時間）より短くしてください' };
+      if (nk === '時間休' && staff && String(staff.type || '').indexOf('パート') >= 0) return { ok: false, error: 'パートの方は時間休の対象外です' };
+      if (nk === String(row[5]) && Number(h) === Number(row[6])) return { ok: false, error: 'いまと同じ内容です' };
+      fix.newKind = nk; fix.hours = h; fix.days = nk === '1日' ? 1 : Math.round(h / daily * 1000) / 1000;
+    } else {
+      return { ok: false, error: '修正の内容を選んでください' };
+    }
+    setHistFixCells_(sh, f.i, fix, null);
+    writeEditLog([[new Date(), garden, row[1], row[2], '取得の記録の修正のお願い（' + id + '）', '', histFixText_(row, fix), '本人']]);
+    sendHistFixMailToEncho_(row, histFixText_(row, fix), reason);
+    return { ok: true, data: rowToHist_(sh.getRange(f.i + 1, 1, 1, HIST_REPLY_COL).getValues()[0]) };
+  });
+}
+function withdrawHistFix_(id, staffId, garden) {
+  return withHistLock_((sh, rows) => {
+    const f = findHistIn_(rows, id, garden, staffId);
+    if (f.error) return { ok: false, error: f.error };
+    setHistFixCells_(sh, f.i, null, undefined);
+    return { ok: true, data: rowToHist_(sh.getRange(f.i + 1, 1, 1, HIST_REPLY_COL).getValues()[0]) };
+  });
+}
+// 園長：修正のお願いを受付する
+function approveHistFix_(id, garden, approver) {
+  return withHistLock_((sh, rows) => {
+    const f = findHistIn_(rows, id, garden, null);
+    if (f.error) return { ok: false, error: f.error };
+    const i = f.i, row = rows[i], fix = jsonOf_(row[17]);
+    if (!fix) return { ok: false, error: 'この記録には修正のお願いがありません（取り下げられた可能性があります）' };
+    if (String(row[9]) !== '確定') return { ok: false, error: '確定の記録ではなくなっています' };
+    const by = approver || '園長';
+    const staffId = String(row[1]), oldDate = histDate_(row[4]), oldKind = String(row[5]), oldDays = Number(row[7]) || 0;
+    const text = histFixText_(row, fix);
+    const imported = isImportedHist_(row);
+    let note = '';
+    if (fix.kind === 'date') {
+      const t = histDayTaken_(rows, staffId, fix.date, i);
+      if (t) return { ok: false, error: t };
+    }
+    // 本人入力の記録は、前に反映した分を戻してから、直した内容で反映し直す
+    let applied = String(row[16] || '');
+    if (!imported) {
+      const back = applyHistToMaster_(staffId, garden, oldDate, oldKind, oldDays, by, -1, applied);
+      if (back.error) return { ok: false, error: back.error };
+    } else {
+      note = '取り込んだ記録のため、残日数は自動では変えていません';
+    }
+    if (fix.kind === 'delete') {
+      sh.getRange(i + 1, 10).setValue('取消');
+    } else {
+      const nd = fix.kind === 'date' ? fix.date : oldDate;
+      const nk = fix.kind === 'kind' ? fix.newKind : oldKind;
+      const nh = fix.kind === 'kind' ? Number(fix.hours) : Number(row[6]);
+      const nds = fix.kind === 'kind' ? Number(fix.days) : oldDays;
+      const c = sh.getRange(i + 1, 5); c.setNumberFormat('@'); c.setValue(nd);
+      sh.getRange(i + 1, 6, 1, 3).setValues([[nk, nh, nds]]);
+      if (!imported) {
+        const res = applyHistToMaster_(staffId, garden, nd, nk, nds, by, 1);
+        if (res.error) return { ok: false, error: res.error };
+        applied = res.applied;
+        sh.getRange(i + 1, 17).setValue(applied);
+      }
+    }
+    setHistFixCells_(sh, i, null, { result: '受付', text: text, note: note, by: by, at: nowTs_() });
+    writeEditLog([[new Date(), garden, staffId, row[2], '取得の記録の修正を受付（' + id + '）', '', text, by]]);
+    return { ok: true, applied: imported ? note : applied, data: rowToHist_(sh.getRange(i + 1, 1, 1, HIST_REPLY_COL).getValues()[0]) };
+  });
+}
+// 園長：修正のお願いに「相談」で返す（記録は元のまま）
+function rejectHistFix_(id, garden, approver, reason) {
+  return withHistLock_((sh, rows) => {
+    const f = findHistIn_(rows, id, garden, null);
+    if (f.error) return { ok: false, error: f.error };
+    const row = rows[f.i], fix = jsonOf_(row[17]);
+    if (!fix) return { ok: false, error: 'この記録には修正のお願いがありません' };
+    const by = approver || '園長';
+    setHistFixCells_(sh, f.i, null, { result: '相談', text: histFixText_(row, fix), reason: String(reason || ''), by: by, at: nowTs_() });
+    writeEditLog([[new Date(), garden, row[1], row[2], '取得の記録の修正に相談（' + id + '）', histFixText_(row, fix), String(reason || ''), by]]);
+    return { ok: true, data: rowToHist_(sh.getRange(f.i + 1, 1, 1, HIST_REPLY_COL).getValues()[0]) };
+  });
+}
+function sendHistFixMailToEncho_(row, text, reason) {
+  try {
+    const staff = getStaffById(String(row[1]));
+    if (!staff || !isMail(staff.enchoEmail)) return;
+    GmailApp.sendEmail(staff.enchoEmail,
+      `【UQ checker】取得の記録の修正のお願い - ${row[2]} (${histDate_(row[4])})`,
+      `${staff.garden} 園長 様\n\n${row[2]}さんから、取得の記録（入職からの有休の取得）について修正のお願いが届きました。\n\n` +
+      `■ 対象の記録：${histDate_(row[4])}　${histKindText_(row[5], row[6])}（${row[8]}）\n■ お願い：${text}\n■ 理由：${reason}\n\n` +
+      `園長画面の「取得の記録」から受付をお願いします（難しい場合は「相談」を使ってください）。\n\n──\nUQ checker`);
   } catch (e) { Logger.log('メール送信エラー: ' + e.message); }
 }

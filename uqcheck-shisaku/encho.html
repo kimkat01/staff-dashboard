@@ -302,7 +302,7 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
       <div id="recKodomonNote" style="display:none;margin-bottom:12px"></div>
       <div style="font-size:14px;margin:-8px 0 12px;line-height:1.6">職員が入力した「記録にない過去の取得」は、ここで受付すると残日数に反映されます。
         基準日以降の日は「取得済み」に、基準日の1年前〜前日は「繰越」から引きます。それより前は記録だけ（失効済みのため）。</div>
-      <div style="font-weight:700;margin:4px 0 6px">⏳ 確認待ち（職員の入力）</div>
+      <div style="font-weight:700;margin:4px 0 6px">⏳ 確認待ち（職員の入力・記録の修正のお願い）</div>
       <div class="tbl-wrap" style="max-height:none;margin-bottom:18px">
         <table>
           <thead><tr><th>氏名</th><th>取得日</th><th>区分</th><th>日数</th><th>メモ</th><th>入力日時</th><th>操作</th></tr></thead>
@@ -1246,9 +1246,15 @@ function renderRecPend(){
   const body = document.getElementById('recPendBody'), cnt = document.getElementById('recCnt');
   if(recAll===null){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">取得の記録を読み込めません（サーバー（GAS）の更新がまだかもしれません）</td></tr>'; cnt.style.display='none'; return; }
   const p = recAll.filter(x=>x.status==='確認待ち');
-  cnt.textContent = p.length; cnt.style.display = p.length ? '' : 'none';
-  if(!p.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">確認待ちはありません</td></tr>'; return; }
-  body.innerHTML = p.map(x=>`<tr><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
+  const fx = recAll.filter(x=>x.status==='確定' && x.fix);   // 職員からの修正のお願い（2026-12-14）
+  cnt.textContent = p.length + fx.length; cnt.style.display = (p.length + fx.length) ? '' : 'none';
+  if(!p.length && !fx.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">確認待ちはありません</td></tr>'; return; }
+  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : '1日';
+  body.innerHTML = fx.map(x=>`<tr class="chg-row"><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
+    <td><span class="chg-badge">📝 修正のお願い</span><div style="margin-top:4px">いま：${recEsc(kt(x.kind,x.hours))}（${recEsc(x.source||'')}）</div><div>お願い：<b>${recEsc(recFixText(x, x.fix))}</b></div></td>
+    <td>${x.days}日</td><td>${recEsc(x.fix.reason||'')}</td><td style="font-size:14px">${recEsc(x.fix.at||'')}</td>
+    <td style="white-space:nowrap"><button class="abtn abtn-ok" onclick="recFixApprove('${x.id}',this)">受付</button>
+    <button class="abtn abtn-ng" onclick="recFixReject('${x.id}',this)">相談</button></td></tr>`).join('') + p.map(x=>`<tr><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
     <td>${x.kind==='時間休' ? '時間休 '+x.hours+'時間' : '1日'}</td><td>${x.days}日</td><td>${recEsc(x.memo)}</td><td style="font-size:14px">${recEsc(x.inputAt)}</td>
     <td style="white-space:nowrap"><button class="abtn abtn-ok" onclick="recConfirm('${x.id}',this)">受付</button>
     <button class="abtn abtn-ng" onclick="recReturn('${x.id}',this)">差し戻し</button></td></tr>`).join('');
@@ -1270,6 +1276,37 @@ async function recReturn(id, btn){
   if(!r || !r.ok){ if(btn) btn.disabled = false; alert('差し戻しできませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
   await loadRecAll();
 }
+// 取得の記録の修正のお願い（2026-12-14）
+function recFixText(x, fx){
+  if(!fx) return '';
+  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : '1日';
+  if(fx.kind==='delete') return 'この日の記録を取り消す';
+  if(fx.kind==='date') return `${chgMd(x.date)} → ${chgMd(fx.date)}`;
+  if(fx.kind==='kind') return `${kt(x.kind,x.hours)} → ${kt(fx.newKind,fx.hours)}`;
+  return '';
+}
+async function recFixApprove(id, btn){
+  const x = (recAll||[]).find(z=>z.id===id); if(!x || !x.fix) return;
+  const imported = x.source && x.source!=='本人入力';
+  const msg = `${x.name}さん ${x.date} の記録を「${recFixText(x, x.fix)}」に直します。\n`
+    + (imported ? '\n※ コドモン・休暇管理簿から取り込んだ記録なので、残日数は自動では変わりません。\n　必要なら「職員の残日数」で直してください。'
+                : '\n残日数も、直した内容に合わせて付け替えます。')
+    + '\n\n受付しますか？';
+  if(!confirm(msg)) return;
+  if(btn) btn.disabled = true;
+  let r = null; try{ r = await DEMO_API.request({action:'approveHistFix', id, garden: MY_GARDEN, approver: getApprover()}); }catch(e){}
+  if(!r || !r.ok){ if(btn) btn.disabled = false; alert('受付できませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
+  alert('受付しました。' + (r.applied ? '\n' + r.applied : ''));
+  await loadRecAll(); syncDemo();
+}
+async function recFixReject(id, btn){
+  const reason = prompt('職員さんへの相談内容（記録は元のままです）', '');
+  if(reason===null) return;
+  if(btn) btn.disabled = true;
+  let r = null; try{ r = await DEMO_API.request({action:'rejectHistFix', id, garden: MY_GARDEN, approver: getApprover(), reason}); }catch(e){}
+  if(!r || !r.ok){ if(btn) btn.disabled = false; alert('送れませんでした。\n' + ((r&&r.error)||'通信できませんでした')); return; }
+  await loadRecAll();
+}
 function renderRecStaffSel(){
   const sel = document.getElementById('recStaffSel'), cur = sel.value;
   const staff = DB.getStaff();
@@ -1283,7 +1320,7 @@ function renderRecList(){
   if(!s){ body.innerHTML=''; tot.textContent=''; return; }
   const daily = Number(s.dailyHours)>0 ? Number(s.dailyHours) : 8;
   const items = (recAll||[]).filter(x=>String(x.staffId)===String(id)).map(x=>({date:x.date, kind:x.kind, hours:Number(x.hours)||0, days:Number(x.days)||0,
-    src:x.source, status:x.status, note:[x.memo, x.reason?'差し戻し理由：'+x.reason:'', x.applied].filter(Boolean).join('／')}));
+    src:x.source, status:x.status, note:[x.fix?'📝 修正のお願い中：'+recFixText(x,x.fix):'', x.memo, x.reason?'差し戻し理由：'+x.reason:'', x.applied].filter(Boolean).join('／')}));
   const kdSet = kodomonDates(recAll, id);   // コドモンの記録と同じ日の申請は二重に数えない
   DB.getRequests().filter(q=>String(q.staffId)===String(id) && q.status==='承認済' && (q.category==='有給'||q.category==='時間単位'||!q.category)
       && !kdSet.has(String(q.date||'').replace(/\//g,'-').slice(0,10)))
