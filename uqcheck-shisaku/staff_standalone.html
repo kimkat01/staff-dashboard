@@ -172,7 +172,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI'
 
 /* 取得の記録（2026-12-09 v3.9） */
 .lh-tabs{display:flex;background:#e8e8e8;border-radius:10px;padding:3px;margin-bottom:12px}
-.lh-tab{flex:1;padding:9px 6px;text-align:center;font-size:15px;color:#000;cursor:pointer;border-radius:8px;font-weight:500}
+.lh-tab{flex:1;padding:8px 6px;text-align:center;font-size:15px;line-height:1.35;display:flex;align-items:center;justify-content:center;color:#000;cursor:pointer;border-radius:8px;font-weight:500}
 .lh-tab.active{background:#fff;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
 .lh-sum{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:0 3px 7px rgba(0,0,0,0.12);font-size:15px;line-height:1.7}
 .lh-sum b{font-size:18px}
@@ -477,8 +477,8 @@ html.law-y .date-chip-x{color:#81c784}
   <div id="page-history" class="main" style="display:none">
     <!-- 2026-12-09 v3.9：申請の履歴／取得の記録（入職から）を切り替える -->
     <div class="lh-tabs">
-      <div class="lh-tab active" id="lhTabReq" onclick="setHistMode('req')">申請の履歴</div>
-      <div class="lh-tab" id="lhTabRec" onclick="setHistMode('rec')">取得の記録（入職から）</div>
+      <div class="lh-tab active" id="lhTabReq" onclick="setHistMode('req')">有給チェッカーで<br>申請したもの</div>
+      <div class="lh-tab" id="lhTabRec" onclick="setHistMode('rec')">取得の記録<br>（入職から）</div>
     </div>
     <div id="histList"></div>
     <div id="recView" style="display:none">
