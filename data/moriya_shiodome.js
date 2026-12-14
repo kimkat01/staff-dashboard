@@ -2,8 +2,8 @@
    守谷しおどめ保育園（Y02）のシフトデータ
    2026年10月度・11月度・12月度（10/16〜1/15）
    コドモンのシフト管理から自動で作成（シフト自動更新ツール shift_sync）
-   元データ：moriya_shiodome_2026-10_20261209_1443.xlsx、moriya_shiodome_2026-11_20261209_1443.xlsx、moriya_shiodome_2026-12_20261209_1443.xlsx
-   作成：2026-12-09 14:43
+   元データ：moriya_shiodome_2026-10_20261214_1052.xlsx、moriya_shiodome_2026-11_20261214_1052.xlsx、moriya_shiodome_2026-12_20261214_1053.xlsx
+   作成：2026-12-14 10:53
    ※手で直しても、次の自動更新でコドモンの内容に戻ります。直すときはコドモンで直してください
    ============================================================= */
 window.SHIFT_OVERRIDE = {
@@ -13,7 +13,7 @@ window.SHIFT_OVERRIDE = {
   "start": "10/16",
   "end": "1/15"
  },
- "today": "2026-12-09",
+ "today": "2026-12-14",
  "dates": [
   {
    "col": 2,
@@ -1172,9 +1172,9 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-01",
-     "state": "leave",
-     "cat": "有給",
-     "code": "夏休",
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
      "time": "8:30-17:30"
     },
     {
@@ -1193,10 +1193,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-04",
-     "state": "work",
-     "cat": "中番",
-     "code": "日",
-     "time": "8:30-17:30"
+     "state": "off",
+     "cat": "公休",
+     "code": "",
+     "time": ""
     },
     {
      "iso": "2026-12-05",
@@ -1214,9 +1214,9 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-07",
-     "state": "leave",
-     "cat": "有給",
-     "code": "夏休",
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
      "time": "8:30-17:30"
     },
     {
@@ -1263,9 +1263,9 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-14",
-     "state": "leave",
-     "cat": "有給",
-     "code": "夏休",
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
      "time": "8:30-17:30"
     },
     {
