@@ -2,8 +2,8 @@
    守谷しおどめ保育園（Y02）のシフトデータ
    2026年10月度・11月度・12月度（10/16〜1/15）
    コドモンのシフト管理から自動で作成（シフト自動更新ツール shift_sync）
-   元データ：moriya_shiodome_2026-10_20261214_1152.xlsx、moriya_shiodome_2026-11_20261214_1152.xlsx、moriya_shiodome_2026-12_20261214_1152.xlsx
-   作成：2026-12-14 11:52
+   元データ：moriya_shiodome_2026-10_20261214_1202.xlsx、moriya_shiodome_2026-11_20261214_1202.xlsx、moriya_shiodome_2026-12_20261214_1203.xlsx
+   作成：2026-12-14 12:03
    ※手で直しても、次の自動更新でコドモンの内容に戻ります。直すときはコドモンで直してください
    ============================================================= */
 window.SHIFT_OVERRIDE = {
@@ -9003,9 +9003,9 @@ window.SHIFT_OVERRIDE = {
     {
      "iso": "2026-12-07",
      "state": "work",
-     "cat": "早番",
-     "code": "早1",
-     "time": "6:45-15:45"
+     "cat": "中番",
+     "code": "勤務",
+     "time": "8:00-18:00"
     },
     {
      "iso": "2026-12-08",
@@ -9052,9 +9052,9 @@ window.SHIFT_OVERRIDE = {
     {
      "iso": "2026-12-14",
      "state": "work",
-     "cat": "中番",
-     "code": "中遅",
-     "time": "9:00-18:00"
+     "cat": "早番",
+     "code": "早1",
+     "time": "6:45-15:45"
     },
     {
      "iso": "2026-12-15",
@@ -9518,16 +9518,16 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-11-18",
-     "state": "work",
-     "cat": "中番",
-     "code": "日",
-     "time": "8:30-17:30"
+     "state": "off",
+     "cat": "公休",
+     "code": "休み",
+     "time": ""
     },
     {
      "iso": "2026-11-19",
-     "state": "work",
-     "cat": "中番",
-     "code": "日",
+     "state": "leave",
+     "cat": "有給",
+     "code": "夏休",
      "time": "8:30-17:30"
     },
     {
@@ -9602,9 +9602,9 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-11-30",
-     "state": "leave",
-     "cat": "有給",
-     "code": "夏休",
+     "state": "work",
+     "cat": "中番",
+     "code": "日",
      "time": "8:30-17:30"
     },
     {
@@ -10225,8 +10225,8 @@ window.SHIFT_OVERRIDE = {
      "iso": "2026-11-26",
      "state": "work",
      "cat": "中番",
-     "code": "E",
-     "time": "9:00-14:30"
+     "code": "勤務",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-11-27",
@@ -10307,10 +10307,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-08",
-     "state": "off",
-     "cat": "公休",
-     "code": "休み",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-09",
@@ -10321,10 +10321,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-10",
-     "state": "leave",
-     "cat": "有給",
-     "code": "E有給",
-     "time": "9:00-14:00"
+     "state": "work",
+     "cat": "中番",
+     "code": "E",
+     "time": "9:00-14:30"
     },
     {
      "iso": "2026-12-11",
@@ -10916,8 +10916,8 @@ window.SHIFT_OVERRIDE = {
      "iso": "2026-12-02",
      "state": "work",
      "cat": "中番",
-     "code": "C",
-     "time": "8:00-16:00"
+     "code": "勤務",
+     "time": "8:00-13:00"
     },
     {
      "iso": "2026-12-03",
@@ -10949,24 +10949,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-07",
-     "state": "work",
-     "cat": "中番",
-     "code": "C",
-     "time": "8:00-16:00"
+     "state": "off",
+     "cat": "公休",
+     "code": "休み",
+     "time": ""
     },
     {
      "iso": "2026-12-08",
-     "state": "work",
-     "cat": "中番",
-     "code": "C",
-     "time": "8:00-16:00"
+     "state": "off",
+     "cat": "公休",
+     "code": "休み",
+     "time": ""
     },
     {
      "iso": "2026-12-09",
-     "state": "work",
-     "cat": "中番",
-     "code": "C",
-     "time": "8:00-16:00"
+     "state": "off",
+     "cat": "公休",
+     "code": "休み",
+     "time": ""
     },
     {
      "iso": "2026-12-10",
@@ -11465,17 +11465,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-11-18",
-     "state": "off",
-     "cat": "公休",
-     "code": "休み",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-11-19",
-     "state": "off",
-     "cat": "公休",
-     "code": "休み",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-11-20",
@@ -11514,10 +11514,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-11-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "休み",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-11-26",
@@ -11563,10 +11563,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-02",
-     "state": "off",
-     "cat": "公休",
-     "code": "休み",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "F",
+     "time": "9:00-14:00"
     },
     {
      "iso": "2026-12-03",
@@ -11577,10 +11577,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-04",
-     "state": "work",
-     "cat": "中番",
-     "code": "F",
-     "time": "9:00-14:00"
+     "state": "off",
+     "cat": "公休",
+     "code": "休み",
+     "time": ""
     },
     {
      "iso": "2026-12-05",
