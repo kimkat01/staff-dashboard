@@ -1111,10 +1111,15 @@ async function execAction(){
 // ・休み予定カレンダーの名前を押すと、その申請への操作（受付・相談・日付種別の変更・取消）を選べる
 // ============================================================
 function chgMd(d){ const m=String(d||'').match(/^\d{4}[-\/](\d{1,2})[-\/](\d{1,2})/); return m ? `${Number(m[1])}/${Number(m[2])}` : String(d||''); }
+const chgCatName = c => c==='夏期' ? '夏季休暇' : c==='時間単位' ? '時間休' : c==='忌引' ? '忌引休暇' : c==='残業' ? '残業' : '有給';
 function chgTextOf(r, ch){
   if(!ch) return '';
   if(ch.kind==='cancel') return '取り消し';
-  if(ch.kind==='type') return `${r.type} → ${ch.type}`;
+  if(ch.kind==='type'){
+    const oc = r.category||'有給', nc = ch.category||oc;
+    return oc===nc ? `${r.type} → ${ch.type}` : `${chgCatName(oc)}・${r.type} → ${chgCatName(nc)}・${ch.type}`;
+  }
+  if(ch.kind==='zangyo') return `${String(r.type).replace('残業 ','')} → ${String(ch.type).replace('残業 ','')}`;
   if(ch.kind==='date') return `${chgMd(r.date)} → ${chgMd(ch.date)}`;
   return '';
 }
@@ -1158,7 +1163,8 @@ function openActionChg(req, action){
   if(action==='chgApprove'){
     const ch = req.change||{};
     const note = ch.kind==='cancel' ? (req.status==='承認済' && req.category!=='忌引' && req.category!=='残業' ? `受付すると取り消され、使った ${req.days}日 が残日数に戻ります。` : '受付すると取り消されます。')
-               : ch.kind==='type' ? `受付すると「${kcEsc(ch.type)}」に変わり、残日数も差の分だけ付け替えます。`
+               : ch.kind==='type' ? `受付すると「${kcEsc(chgCatName(ch.category||req.category||'有給'))}・${kcEsc(ch.type)}」に変わり、取得済みの日数も付け替えます。`
+               : ch.kind==='zangyo' ? `受付すると残業の時間が「${kcEsc(String(ch.type).replace('残業 ',''))}」に変わります。`
                : `受付すると ${kcEsc(chgMd(ch.date))} に変わります。シフトをご確認ください。`;
     body += `<div style="font-size:14px;margin-top:10px">${note}</div>`;
   } else if(action==='chgReject'){
@@ -1249,7 +1255,7 @@ function renderRecPend(){
   const fx = recAll.filter(x=>x.status==='確定' && x.fix);   // 職員からの修正のお願い（2026-12-14）
   cnt.textContent = p.length + fx.length; cnt.style.display = (p.length + fx.length) ? '' : 'none';
   if(!p.length && !fx.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px">確認待ちはありません</td></tr>'; return; }
-  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : '1日';
+  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : k==='半日' ? '半休' : '1日';
   body.innerHTML = fx.map(x=>`<tr class="chg-row"><td style="font-weight:500">${recEsc(x.name)}</td><td>${x.date}</td>
     <td><span class="chg-badge">📝 修正のお願い</span><div style="margin-top:4px">いま：${recEsc(kt(x.kind,x.hours))}（${recEsc(x.source||'')}）</div><div>お願い：<b>${recEsc(recFixText(x, x.fix))}</b></div></td>
     <td>${x.days}日</td><td>${recEsc(x.fix.reason||'')}</td><td style="font-size:14px">${recEsc(x.fix.at||'')}</td>
@@ -1279,10 +1285,12 @@ async function recReturn(id, btn){
 // 取得の記録の修正のお願い（2026-12-14）
 function recFixText(x, fx){
   if(!fx) return '';
-  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : '1日';
+  const kt = (k,h)=> k==='時間休' ? '時間休 '+(Math.round(h*100)/100)+'時間' : k==='半日' ? '半休' : '1日';
   if(fx.kind==='delete') return 'この日の記録を取り消す';
   if(fx.kind==='date') return `${chgMd(x.date)} → ${chgMd(fx.date)}`;
   if(fx.kind==='kind') return `${kt(x.kind,x.hours)} → ${kt(fx.newKind,fx.hours)}`;
+  if(fx.kind==='half') return `${kt(x.kind,x.hours)} → 半休`;
+  if(fx.kind==='notYukyu') return `有給ではなく${fx.as}だった（有給の記録から外す）`;
   return '';
 }
 async function recFixApprove(id, btn){

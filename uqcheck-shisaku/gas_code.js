@@ -1,7 +1,17 @@
 // ============================================================
-// UQ checker - Google Apps Script バックエンド v4.1（全園共通）
+// UQ checker - Google Apps Script バックエンド v4.2（全園共通）
 // スプレッドシート：「UQchecker」（cryk0289@gmail.com）
 // スプレッドシートID: 197yLc-CxuIAomrtAoTPXY1cROu8hWfsxjCbmi7YGIno
+//
+// 2026-12-14 v4.2（変更のお願い・修正のお願いの種類を増やす）
+//  ・requestChange の kind=type を広げる：申請の種類（カテゴリ）も変えられる
+//      有給（全日・半休）→ 時間休／時間休 → 有給（全日・半休）／時間休の時間数を変える
+//      有給 → 夏季休暇／夏季休暇 → 有給（全日）
+//      data に category・type を入れて送る（日数はサーバーで計算し直す）
+//  ・requestChange に kind=zangyo を追加：残業の時間（開始〜終了）を変える
+//  ・approveChange：種類が変わるときは、元の種類の取得済みを戻してから新しい種類で足す
+//  ・requestHistFix に kind=half（半休だった：0.5日）、kind=notYukyu（有給ではなかった：夏季休暇・特別休暇・欠勤）を追加
+//      notYukyu を受付すると、その記録は有給の記録から外す（状態＝取消、メモに何の休みだったかを残す）
 //
 // 2026-12-11 v4.1（申請の取消・変更のお願い）
 //  ・申請ログに2列追加（無ければ自動で足す）：O列「変更のお願い」・P列「変更の返事」（どちらも中身はJSON）
@@ -1089,7 +1099,12 @@ function setChangeCells_(sheet, i, change, reply) {
 function changeText_(r, ch) {
   if (!ch) return '';
   if (ch.kind === 'cancel') return '取り消し';
-  if (ch.kind === 'type') return String(r[5] || '') + ' → ' + ch.type;
+  if (ch.kind === 'type') {
+    const oc = String(r[7] || '有給'), nc = ch.category || oc;
+    return oc === nc ? String(r[5] || '') + ' → ' + ch.type
+                     : catName_(oc) + '・' + String(r[5] || '') + ' → ' + catName_(nc) + '・' + ch.type;
+  }
+  if (ch.kind === 'zangyo') return String(r[5] || '').replace('残業 ', '') + ' → ' + String(ch.type).replace('残業 ', '');
   if (ch.kind === 'date') return mdOf_(formatDate(r[4])) + ' → ' + mdOf_(ch.date);
   return '';
 }
@@ -1144,13 +1159,19 @@ function requestChange_(reqId, staffId, garden, data) {
     if (kind === 'cancel') {
       // そのまま
     } else if (kind === 'type') {
-      if (cat !== '有給') return { ok: false, error: '1日・半休の切り替えは、有給の申請だけできます' };
-      const t = String(data.type || '');
-      if (!(t in HALF_TYPES)) return { ok: false, error: '種別が正しくありません' };
-      if (t === String(r[5])) return { ok: false, error: 'いまと同じ種別です' };
-      const hit = findDayConflict_(rows, r[1], formatDate(r[4]), t, HALF_TYPES[t], f.i, false);
+      // v4.2：種類（カテゴリ）も変えられる。日数はここで計算し直す
+      const to = chgTypeTarget_(r, cat, data);
+      if (to.error) return { ok: false, error: to.error };
+      const hit = findDayConflict_(rows, r[1], formatDate(r[4]), to.type, to.days, f.i, false);
       if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
-      ch.type = t; ch.days = HALF_TYPES[t];
+      ch.category = to.category; ch.type = to.type; ch.days = to.days;
+    } else if (kind === 'zangyo') {
+      // v4.2：残業の時間を変える
+      if (cat !== '残業') return { ok: false, error: '残業の申請ではありません' };
+      const t = String(data.type || '').replace(/[~～]/g, '〜').trim();
+      if (!(zangyoHours_(t) > 0)) return { ok: false, error: '残業の時刻が正しくありません（15分単位で、終わりは始まりより後にしてください）' };
+      if (t === String(r[5])) return { ok: false, error: 'いまと同じ時間です' };
+      ch.type = t;
     } else if (kind === 'date') {
       if (cat === '残業') return { ok: false, error: '残業の申請は、取消のお願いだけ出せます' };
       const d = ymd_(data.date);
@@ -1202,11 +1223,14 @@ function approveChange_(reqId, garden, approver) {
       sheet.getRange(i + 1, 10).setValue('取消');
       sheet.getRange(i + 1, 13).setValue('変更のお願いで取り消し' + (ch.reason ? '（' + ch.reason + '）' : ''));
     } else if (ch.kind === 'type') {
+      const nc = ch.category || cat;
       const hit = findDayConflict_(rows, r[1], formatDate(r[4]), ch.type, ch.days, i, false);
       if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
-      updateStaffUsed(r[1], -days, cat);
-      updateStaffUsed(r[1], Number(ch.days), cat);
-      sheet.getRange(i + 1, 6, 1, 2).setValues([[ch.type, Number(ch.days)]]);
+      updateStaffUsed(r[1], -days, cat);              // 元の種類の取得済みを戻す
+      updateStaffUsed(r[1], Number(ch.days), nc);     // 新しい種類で足す
+      sheet.getRange(i + 1, 6, 1, 3).setValues([[ch.type, Number(ch.days), nc]]);
+    } else if (ch.kind === 'zangyo') {
+      sheet.getRange(i + 1, 6).setValue(ch.type);
     } else if (ch.kind === 'date') {
       const hit = findDayConflict_(rows, r[1], ch.date, r[5], r[6], i, false);
       if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
@@ -1309,12 +1333,14 @@ function setHistFixCells_(sh, i, fix, reply) {
   if (fix !== undefined) sh.getRange(i + 1, HIST_FIX_COL).setValue(fix ? JSON.stringify(fix) : '');
   if (reply !== undefined) sh.getRange(i + 1, HIST_REPLY_COL).setValue(reply ? JSON.stringify(reply) : '');
 }
-function histKindText_(kind, hours) { return kind === '時間休' ? '時間休 ' + (Math.round(Number(hours) * 100) / 100) + '時間' : '1日'; }
+function histKindText_(kind, hours) { return kind === '時間休' ? '時間休 ' + (Math.round(Number(hours) * 100) / 100) + '時間' : kind === '半日' ? '半休' : '1日'; }
 function histFixText_(row, fix) {
   if (!fix) return '';
   if (fix.kind === 'delete') return 'この日の記録を取り消す';
   if (fix.kind === 'date') return mdOf_(histDate_(row[4])) + ' → ' + mdOf_(fix.date);
   if (fix.kind === 'kind') return histKindText_(row[5], row[6]) + ' → ' + histKindText_(fix.newKind, fix.hours);
+  if (fix.kind === 'half') return histKindText_(row[5], row[6]) + ' → 半休';
+  if (fix.kind === 'notYukyu') return '有給ではなく' + fix.as + 'だった（有給の記録から外す）';
   return '';
 }
 // 記録1件分を職員マスタ（残日数）に反映する。sign＝1で足す、-1で戻す
@@ -1432,6 +1458,16 @@ function requestHistFix_(id, staffId, garden, data) {
       if (nk === '時間休' && staff && String(staff.type || '').indexOf('パート') >= 0) return { ok: false, error: 'パートの方は時間休の対象外です' };
       if (nk === String(row[5]) && Number(h) === Number(row[6])) return { ok: false, error: 'いまと同じ内容です' };
       fix.newKind = nk; fix.hours = h; fix.days = nk === '1日' ? 1 : Math.round(h / daily * 1000) / 1000;
+    } else if (fix.kind === 'half') {
+      // v4.2：半休だった（0.5日）
+      const daily = staff && Number(staff.dailyHours) > 0 ? Number(staff.dailyHours) : 8;
+      if (String(row[5]) === '半日') return { ok: false, error: 'いまと同じ内容です' };
+      fix.newKind = '半日'; fix.hours = daily / 2; fix.days = 0.5;
+    } else if (fix.kind === 'notYukyu') {
+      // v4.2：有給ではなかった（夏季休暇・特別休暇・欠勤）
+      const as = String(data.as || '');
+      if (['夏季休暇', '特別休暇', '欠勤'].indexOf(as) < 0) return { ok: false, error: '何の休みだったかを選んでください' };
+      fix.as = as;
     } else {
       return { ok: false, error: '修正の内容を選んでください' };
     }
@@ -1476,11 +1512,16 @@ function approveHistFix_(id, garden, approver) {
     }
     if (fix.kind === 'delete') {
       sh.getRange(i + 1, 10).setValue('取消');
+    } else if (fix.kind === 'notYukyu') {
+      // 有給の記録から外す。何の休みだったかはメモ（O列）に残す
+      sh.getRange(i + 1, 10).setValue('取消');
+      sh.getRange(i + 1, 15).setValue(('有給ではなく' + fix.as + '（' + (fix.reason || '') + '）' + (row[14] ? '／' + row[14] : '')).slice(0, 300));
     } else {
       const nd = fix.kind === 'date' ? fix.date : oldDate;
-      const nk = fix.kind === 'kind' ? fix.newKind : oldKind;
-      const nh = fix.kind === 'kind' ? Number(fix.hours) : Number(row[6]);
-      const nds = fix.kind === 'kind' ? Number(fix.days) : oldDays;
+      const chg = fix.kind === 'kind' || fix.kind === 'half';
+      const nk = chg ? fix.newKind : oldKind;
+      const nh = chg ? Number(fix.hours) : Number(row[6]);
+      const nds = chg ? Number(fix.days) : oldDays;
       const c = sh.getRange(i + 1, 5); c.setNumberFormat('@'); c.setValue(nd);
       sh.getRange(i + 1, 6, 1, 3).setValues([[nk, nh, nds]]);
       if (!imported) {
@@ -1518,4 +1559,34 @@ function sendHistFixMailToEncho_(row, text, reason) {
       `■ 対象の記録：${histDate_(row[4])}　${histKindText_(row[5], row[6])}（${row[8]}）\n■ お願い：${text}\n■ 理由：${reason}\n\n` +
       `園長画面の「取得の記録」から受付をお願いします（難しい場合は「相談」を使ってください）。\n\n──\nUQ checker`);
   } catch (e) { Logger.log('メール送信エラー: ' + e.message); }
+}
+
+
+// v4.2：「種類を変える」お願いの行き先を決める（日数はここで計算する）
+//  有給（全日・午前半休・午後半休）／時間休（N時間）／夏季休暇（全日）の間で変えられる
+//  忌引・残業は対象外。夏季は有給とだけ行き来できる。パートは時間休にできない
+function chgTypeTarget_(r, cat, data) {
+  const nc = String(data.category || cat);
+  const t = String(data.type || '').trim();
+  if (['有給', '時間単位', '夏期'].indexOf(cat) < 0) return { error: 'この申請は種類を変えられません（取り消して申請し直してください）' };
+  if (['有給', '時間単位', '夏期'].indexOf(nc) < 0) return { error: '変更先の種類が正しくありません' };
+  if (cat === '夏期' && nc !== '有給') return { error: '夏季休暇は有給（全日）にだけ変えられます' };
+  if (nc === '夏期' && cat !== '有給') return { error: '夏季休暇には有給からだけ変えられます' };
+  const staff = getStaffById(String(r[1]));
+  let days;
+  if (nc === '有給') {
+    if (!(t in HALF_TYPES)) return { error: '種別が正しくありません' };
+    days = HALF_TYPES[t];
+  } else if (nc === '夏期') {
+    if (t !== '全日（夏季）') return { error: '種別が正しくありません' };
+    days = 1;
+  } else {
+    const m = t.match(/^(\d+(?:\.\d+)?)時間$/);
+    const daily = staff && Number(staff.dailyHours) > 0 ? Number(staff.dailyHours) : 8;
+    if (!m || !(Number(m[1]) > 0) || Number(m[1]) >= daily) return { error: '時間休は1日の所定時間（' + daily + '時間）より短くしてください' };
+    if (staff && String(staff.type || '').indexOf('パート') >= 0) return { error: 'パートの方は時間休の対象外です' };
+    days = Math.round(Number(m[1]) / daily * 1000) / 1000;
+  }
+  if (nc === cat && t === String(r[5])) return { error: 'いまと同じ内容です' };
+  return { category: nc, type: t, days: days };
 }

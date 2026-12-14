@@ -1421,7 +1421,11 @@ function chgMd(d){ const m=String(d||'').match(/^\d{4}[-\/](\d{1,2})[-\/](\d{1,2
 function chgTextOf(r, ch){
   if(!ch) return '';
   if(ch.kind==='cancel') return '取り消し';
-  if(ch.kind==='type') return `${r.type} → ${ch.type}`;
+  if(ch.kind==='type'){
+    const oc = r.category||'有給', nc = ch.category||oc;
+    return oc===nc ? `${r.type} → ${ch.type}` : `${_catName(oc)}・${r.type} → ${_catName(nc)}・${ch.type}`;
+  }
+  if(ch.kind==='zangyo') return `${String(r.type).replace('残業 ','')} → ${String(ch.type).replace('残業 ','')}`;
   if(ch.kind==='date') return `${chgMd(r.date)} → ${chgMd(ch.date)}`;
   return '';
 }
@@ -1460,20 +1464,59 @@ async function withdrawChg(id){
   afterChg('お願いを取り下げました');
 }
 // 変更・取消のお願い（受付済の休み）
-let _chgId = null, _chgKind = 'cancel';
+// 2026-12-14：申請の種類に合うボタンだけを出す（多くても5つ）
+//  有給（1日・半休）… 取り消す／別の日に変える／1日・半休を変える／時間休に変える／夏季休暇に変える
+//  時間休          … 取り消す／別の日に変える／時間を変える／1日・半休に変える
+//  夏季休暇        … 取り消す／別の日に変える／有給（1日）に変える
+//  忌引            … 取り消す／別の日に変える
+//  残業            … 取り消す／時間を変える
+let _chgId = null, _chgKind = 'cancel', _chgOpts = [];
+function chgSel(id, opts){ return `<select id="${id}" onclick="event.stopPropagation()">${opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>`; }
+function chgHourOpts(s, except){
+  const max = DB.hpd(s), o = [];
+  for(let h=1; h<max; h++){ if(String(h)+'時間'!==except) o.push([h+'時間', h+'時間']); }
+  return o;
+}
+function chgOptionsFor(r, s){
+  const cat = r.category||'有給', part = DB.isPart(s), opts = [];
+  opts.push({k:'cancel', h:'🗑️ 取り消す'});
+  if(cat!=='残業') opts.push({k:'date', h:'📅 別の日に変える', b:'<input type="date" id="chgDate" onclick="event.stopPropagation()">'});
+  if(cat==='有給'){
+    const halves = [['全日','1日（全日）'],['午前半休','午前半休'],['午後半休','午後半休']].filter(o=>o[0]!==r.type);
+    opts.push({k:'half', h:'🌗 1日・半休を変える', b:chgSel('chgHalf', halves)});
+    if(!part) opts.push({k:'toHour', h:'⏰ 時間休に変える', b:chgSel('chgToHour', chgHourOpts(s,''))});
+    opts.push({k:'toSummer', h:'☀️ 夏季休暇に変える', b:'<div style="font-size:14px">夏季休暇（1日）に変わり、有給の取得からは外れます</div>'});
+  } else if(cat==='時間単位'){
+    opts.push({k:'hours', h:'⏰ 時間を変える', b:chgSel('chgHours', chgHourOpts(s, r.type))});
+    opts.push({k:'toDay', h:'📋 1日・半休に変える', b:chgSel('chgToDay', [['全日','1日（全日）'],['午前半休','午前半休'],['午後半休','午後半休']])});
+  } else if(cat==='夏期'){
+    opts.push({k:'toYukyu', h:'📋 有給（1日）に変える', b:'<div style="font-size:14px">有給（1日）に変わり、夏季休暇の取得からは外れます</div>'});
+  } else if(cat==='残業'){
+    const m = String(r.type).match(/(\d{1,2}:\d{2})\s*[〜~～-]\s*(\d{1,2}:\d{2})/);
+    opts.push({k:'zangyo', h:'⏱️ 時間を変える', b:`<div style="display:flex;gap:6px;align-items:center"><select id="chgZgS" onclick="event.stopPropagation()" onchange="chgZgSum()">${zgOpts(5*60, 23*60+45, m?m[1]:'17:30')}</select><span>〜</span><select id="chgZgE" onclick="event.stopPropagation()" onchange="chgZgSum()">${zgOpts(5*60+15, 24*60, m?m[2]:'18:30')}</select></div><div id="chgZgSum" style="font-size:14px;margin-top:6px"></div>`});
+  }
+  return opts;
+}
+function chgZgSum(){
+  const a = zgMin(document.getElementById('chgZgS').value), b = zgMin(document.getElementById('chgZgE').value);
+  const el = document.getElementById('chgZgSum'); if(!el) return;
+  el.innerHTML = b > a ? `残業 ${(b-a)/60}時間` : '<span style="color:#d32f2f">終わりの時刻は、始まりより後にしてください</span>';
+}
 function openChg(id){
   const r = DB.getRequests().find(x=>x.id===id); if(!r) return;
+  const s = getLatestMe();
   _chgId = id;
-  document.getElementById('chgTarget').textContent = `対象：${r.date}　${r.type||''}`;
-  const isYukyu = (r.category||'有給')==='有給' && ['全日','午前半休','午後半休'].includes(r.type);
-  document.getElementById('chgOptType').style.display = isYukyu ? '' : 'none';
-  document.getElementById('chgOptDate').style.display = r.category==='残業' ? 'none' : '';
-  const sel = document.getElementById('chgType');
-  sel.innerHTML = ['全日','午前半休','午後半休'].filter(t=>t!==r.type).map(t=>`<option value="${t}">${t==='全日'?'1日（全日）':t}</option>`).join('');
-  const t = new Date(), today = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
-  // 過ぎた日の休み（取得の記録からの修正）は、過去の日にも直せるようにする
-  document.getElementById('chgDate').min = String(r.date).replace(/\//g,'-') < today ? '' : today;
-  document.getElementById('chgDate').value = '';
+  document.getElementById('chgTarget').textContent = `対象：${r.date}　${_catName(r.category||'有給')}・${r.type||''}`;
+  _chgOpts = chgOptionsFor(r, s);
+  document.getElementById('chgOpts').innerHTML = _chgOpts.map(o=>
+    `<div class="chg-opt" id="chgOpt_${o.k}" onclick="setChgKind('${o.k}')"><div class="chg-opt-h">${o.h}</div>${o.b?`<div class="chg-opt-b">${o.b}</div>`:''}</div>`).join('');
+  const dt = document.getElementById('chgDate');
+  if(dt){
+    const t = new Date(), today = `${t.getFullYear()}-${pad2(t.getMonth()+1)}-${pad2(t.getDate())}`;
+    // 過ぎた日の休み（取得の記録からの修正）は、過去の日にも直せるようにする
+    dt.min = String(r.date).replace(/\//g,'-') < today ? '' : today;
+  }
+  if(document.getElementById('chgZgS')) chgZgSum();
   document.getElementById('chgReason').value = '';
   setChgKind('cancel');
   document.getElementById('chgModal').classList.add('open');
@@ -1481,16 +1524,30 @@ function openChg(id){
 function closeChg(){ document.getElementById('chgModal').classList.remove('open'); _chgId = null; }
 function setChgKind(k){
   _chgKind = k;
-  ['cancel','type','date'].forEach(x=>document.getElementById('chgOpt'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on', x===k));
+  _chgOpts.forEach(o=>{ const el = document.getElementById('chgOpt_'+o.k); if(el) el.classList.toggle('on', o.k===k); });
 }
 async function submitChg(){
   if(!_chgId) return;
-  const data = { kind:_chgKind, reason: document.getElementById('chgReason').value.trim() };
-  if(_chgKind==='type') data.type = document.getElementById('chgType').value;
-  if(_chgKind==='date'){
-    data.date = document.getElementById('chgDate').value;
-    if(!data.date){ showToast('変更したい日を選んでください'); return; }
+  const v = id => (document.getElementById(id)||{}).value || '';
+  const reason = document.getElementById('chgReason').value.trim();
+  let data;
+  switch(_chgKind){
+    case 'cancel':   data = {kind:'cancel'}; break;
+    case 'date':     data = {kind:'date', date:v('chgDate')}; if(!data.date){ showToast('変更したい日を選んでください'); return; } break;
+    case 'half':     data = {kind:'type', category:'有給', type:v('chgHalf')}; break;
+    case 'toHour':   data = {kind:'type', category:'時間単位', type:v('chgToHour')}; break;
+    case 'toSummer': data = {kind:'type', category:'夏期', type:'全日（夏季）'}; break;
+    case 'hours':    data = {kind:'type', category:'時間単位', type:v('chgHours')}; break;
+    case 'toDay':    data = {kind:'type', category:'有給', type:v('chgToDay')}; break;
+    case 'toYukyu':  data = {kind:'type', category:'有給', type:'全日'}; break;
+    case 'zangyo': {
+      const a = v('chgZgS'), b = v('chgZgE');
+      if(!(zgMin(b) > zgMin(a))){ showToast('終わりの時刻は、始まりより後にしてください'); return; }
+      data = {kind:'zangyo', type:`残業 ${a}〜${b}`}; break;
+    }
+    default: return;
   }
+  data.reason = reason;
   const btn = document.getElementById('chgSend'); btn.disabled = true; btn.textContent = '送信中…';
   const res = await API.requestChange(_chgId, data);
   btn.disabled = false; btn.textContent = 'お願いを送る';
@@ -1615,12 +1672,14 @@ function recFixHtml(x){
   return h;
 }
 function chgTextOfId(reqId){ const r = DB.getRequests().find(q=>q.id===reqId); return r ? chgTextOf(r, r.change) : ''; }
-function recKindText(kind, hours){ return kind==='時間休' ? `時間休 ${fmtH(hours)}` : kind==='半日' ? '半日' : '1日'; }
+function recKindText(kind, hours){ return kind==='時間休' ? `時間休 ${fmtH(hours)}` : kind==='半日' ? '半休' : '1日'; }
 function recFixText(x, fx){
   if(!fx) return '';
   if(fx.kind==='delete') return 'この日の記録を取り消す';
   if(fx.kind==='date') return `${chgMd(x.date)} → ${chgMd(fx.date)}`;
   if(fx.kind==='kind') return `${recKindText(x.kind, x.hours)} → ${recKindText(fx.newKind, fx.hours)}`;
+  if(fx.kind==='half') return `${recKindText(x.kind, x.hours)} → 半休`;
+  if(fx.kind==='notYukyu') return `有給ではなく${fx.as}だった（有給の記録から外す）`;
   return '';
 }
 let _rfId = null, _rfKind = 'delete';
@@ -1638,6 +1697,7 @@ function openRecFix(id){
   if(!part) for(let h=1; h<daily; h++) opt += `<option value="時間休:${h}">時間休 ${h}時間</option>`;
   ks.innerHTML = opt;
   document.getElementById('rfOptKind').style.display = part && x.kind!=='時間休' ? 'none' : '';
+  document.getElementById('rfOptHalf').style.display = x.kind==='半日' ? 'none' : '';
   document.getElementById('rfReason').value = '';
   setRfKind('delete');
   document.getElementById('rfModal').classList.add('open');
@@ -1645,7 +1705,7 @@ function openRecFix(id){
 function closeRecFix(){ document.getElementById('rfModal').classList.remove('open'); _rfId = null; }
 function setRfKind(k){
   _rfKind = k;
-  ['delete','date','kind'].forEach(z=>document.getElementById('rfOpt'+z[0].toUpperCase()+z.slice(1)).classList.toggle('on', z===k));
+  ['delete','date','kind','half','notYukyu'].forEach(z=>document.getElementById('rfOpt'+z[0].toUpperCase()+z.slice(1)).classList.toggle('on', z===k));
 }
 async function submitRecFix(){
   if(!_rfId) return;
@@ -1653,6 +1713,7 @@ async function submitRecFix(){
   if(!data.reason){ showToast('修正の理由を入力してください'); return; }
   if(_rfKind==='date'){ data.date = document.getElementById('rfDate').value; if(!data.date){ showToast('正しい日付を選んでください'); return; } }
   if(_rfKind==='kind'){ const v = document.getElementById('rfKindSel').value.split(':'); data.newKind = v[0]; data.hours = v[1] ? Number(v[1]) : 0; }
+  if(_rfKind==='notYukyu') data.as = document.getElementById('rfAs').value;
   const btn = document.getElementById('rfSend'); btn.disabled = true; btn.textContent = '送信中…';
   const r = await API.requestHistFix(_rfId, data);
   btn.disabled = false; btn.textContent = 'お願いを送る';
@@ -1725,7 +1786,7 @@ function renderRecords(){
     }
     const dt = new Date(x.date.replace(/-/g,'/'));
     const label = `${dt.getMonth()+1}月${dt.getDate()}日（${DOW_JP[dt.getDay()]}）`;
-    const what = x.kind==='時間休' ? `⏰ 時間休 ${fmtH(x.hours)}` : x.kind==='半日' ? `📋 半日` : `📋 1日（${fmtH(x.hours)}）`;
+    const what = x.kind==='時間休' ? `⏰ 時間休 ${fmtH(x.hours)}` : x.kind==='半日' ? `📋 半休` : `📋 1日（${fmtH(x.hours)}）`;
     const st = x.status==='確定' ? '<span class="sbadge s-ok">確定</span>' : x.status==='確認待ち' ? '<span class="sbadge s-pend">確認待ち</span>' : '<span class="sbadge s-sodan">差し戻し</span>';
     const canCancel = x.id && (x.status==='確認待ち' || x.status==='差し戻し');
     html += `<div class="hist-item"><div><div class="h-date">${label}</div><div class="h-sub">${what}<span class="lh-src">${calEsc(x.src)}</span></div>`
@@ -2255,11 +2316,7 @@ async function submitApply(){
   <div class="chg-box">
     <div class="chg-title">変更・取消をお願いする</div>
     <div class="chg-target" id="chgTarget"></div>
-    <div class="chg-opt" id="chgOptCancel" onclick="setChgKind('cancel')"><div class="chg-opt-h">🗑️ 取り消す</div></div>
-    <div class="chg-opt" id="chgOptType" onclick="setChgKind('type')"><div class="chg-opt-h">🌗 1日・半休を変える</div>
-      <div class="chg-opt-b"><select id="chgType" onclick="event.stopPropagation()"></select></div></div>
-    <div class="chg-opt" id="chgOptDate" onclick="setChgKind('date')"><div class="chg-opt-h">📅 別の日に変える</div>
-      <div class="chg-opt-b"><input type="date" id="chgDate" onclick="event.stopPropagation()"></div></div>
+    <div id="chgOpts"></div>
     <div style="font-size:14px;font-weight:600;margin:6px 0 4px">理由（任意）</div>
     <input class="chg-reason" id="chgReason" maxlength="200" placeholder="例：子どもの行事が変わったため">
     <div style="font-size:13px;margin-top:8px;line-height:1.5">園長が受付するまでは、元の予定のままです。</div>
@@ -2277,8 +2334,12 @@ async function submitApply(){
     <div class="chg-opt" id="rfOptDelete" onclick="setRfKind('delete')"><div class="chg-opt-h">🗑️ この日は休んでいない（記録を取り消す）</div></div>
     <div class="chg-opt" id="rfOptDate" onclick="setRfKind('date')"><div class="chg-opt-h">📅 日付が違う</div>
       <div class="chg-opt-b"><div style="font-size:14px;margin-bottom:4px">正しい日</div><input type="date" id="rfDate" onclick="event.stopPropagation()"></div></div>
-    <div class="chg-opt" id="rfOptKind" onclick="setRfKind('kind')"><div class="chg-opt-h">🌗 1日・時間休が違う</div>
+    <div class="chg-opt" id="rfOptKind" onclick="setRfKind('kind')"><div class="chg-opt-h">⏰ 1日・時間休が違う</div>
       <div class="chg-opt-b"><div style="font-size:14px;margin-bottom:4px">正しい区分</div><select id="rfKindSel" onclick="event.stopPropagation()"></select></div></div>
+    <div class="chg-opt" id="rfOptHalf" onclick="setRfKind('half')"><div class="chg-opt-h">🌗 半休だった</div>
+      <div class="chg-opt-b"><div style="font-size:14px">0.5日の記録に直します</div></div></div>
+    <div class="chg-opt" id="rfOptNotYukyu" onclick="setRfKind('notYukyu')"><div class="chg-opt-h">🚫 有給ではなかった</div>
+      <div class="chg-opt-b"><div style="font-size:14px;margin-bottom:4px">何の休みでしたか（有給の記録から外れます）</div><select id="rfAs" onclick="event.stopPropagation()"><option value="夏季休暇">夏季休暇</option><option value="特別休暇">特別休暇</option><option value="欠勤">欠勤</option></select></div></div>
     <div style="font-size:14px;font-weight:600;margin:6px 0 4px">理由（必須）</div>
     <input class="chg-reason" id="rfReason" maxlength="200" placeholder="例：この日は出勤していたため">
     <div style="font-size:13px;margin-top:8px;line-height:1.5">園長が受付するまでは、記録は元のままです。</div>

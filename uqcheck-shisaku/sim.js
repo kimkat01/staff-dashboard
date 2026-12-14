@@ -30,7 +30,9 @@
   function chgText(r, ch){
     if(!ch) return '';
     if(ch.kind==='cancel') return '取り消し';
-    if(ch.kind==='type') return r.type + ' → ' + ch.type;
+    if(ch.kind==='type'){ var cn = function(c){ return c==='夏期'?'夏季休暇':c==='時間単位'?'時間休':'有給'; };
+      return (ch.category && ch.category!==(r.category||'有給')) ? cn(r.category||'有給')+'・'+r.type+' → '+cn(ch.category)+'・'+ch.type : r.type + ' → ' + ch.type; }
+    if(ch.kind==='zangyo') return String(r.type).replace('残業 ','') + ' → ' + String(ch.type).replace('残業 ','');
     if(ch.kind==='date') return md(r.date) + ' → ' + md(ch.date);
     return '';
   }
@@ -39,6 +41,8 @@
     if(x.kind==='delete') return 'この日の記録を取り消す';
     if(x.kind==='date') return md(r.date) + ' → ' + md(x.date);
     if(x.kind==='kind') return histKt(r.kind, r.hours) + ' → ' + histKt(x.newKind, x.hours);
+    if(x.kind==='half') return histKt(r.kind, r.hours) + ' → 半休';
+    if(x.kind==='notYukyu') return '有給ではなく' + x.as + 'だった（有給の記録から外す）';
     return '';
   }
   function ok(id){ return Promise.resolve({ ok:true, data: cur(id), simulated:true }); }
@@ -83,7 +87,13 @@
         if(r.change) return ng('この申請には、すでに変更のお願いを出しています');
         var d = {}; try{ d = JSON.parse(p.data || '{}'); }catch(e){}
         var ch = { kind:d.kind, reason:String(d.reason||''), at:ts() };
-        if(d.kind==='type'){ ch.type = d.type; ch.days = d.type==='全日' ? 1 : 0.5; }
+        if(d.kind==='type'){
+          ch.category = d.category || r.category || '有給'; ch.type = d.type;
+          var hm = String(d.type).match(/^(\d+(?:\.\d+)?)時間$/);
+          ch.days = hm ? Math.round(Number(hm[1])/8*1000)/1000 : (d.type==='午前半休' || d.type==='午後半休') ? 0.5 : 1;
+          if(ch.category===(r.category||'有給') && ch.type===r.type) return ng('いまと同じ内容です');
+        }
+        else if(d.kind==='zangyo'){ if(d.type===r.type) return ng('いまと同じ時間です'); ch.type = d.type; }
         else if(d.kind==='date'){ if(!d.date) return ng('変更したい日を選んでください'); ch.date = d.date; }
         else if(d.kind!=='cancel') return ng('お願いの内容を選んでください');
         setPatch(id, { change:ch, reply:null });
@@ -97,7 +107,8 @@
         if(!r || !r.change) return ng('この申請には変更のお願いがありません');
         var c = r.change, f = { change:null, reply:{ result:'受付', text:chgText(r, c), by:by, at:ts() } };
         if(c.kind==='cancel'){ f.status = '取消'; f.rejectedReason = '変更のお願いで取り消し' + (c.reason ? '（'+c.reason+'）' : ''); }
-        if(c.kind==='type'){ f.type = c.type; f.days = c.days; }
+        if(c.kind==='type'){ f.type = c.type; f.days = c.days; if(c.category) f.category = c.category; }
+        if(c.kind==='zangyo'){ f.type = c.type; }
         if(c.kind==='date'){ f.date = c.date; }
         setPatch(id, f);
         return ok(id);
@@ -122,6 +133,8 @@
         var fx = { kind:hd.kind, reason:String(hd.reason), at:ts() };
         if(hd.kind==='date'){ if(!hd.date) return ng('正しい日付を選んでください'); fx.date = hd.date; }
         else if(hd.kind==='kind'){ fx.newKind = hd.newKind==='時間休' ? '時間休' : '1日'; fx.hours = fx.newKind==='1日' ? 8 : Number(hd.hours); fx.days = fx.newKind==='1日' ? 1 : Math.round(fx.hours/8*1000)/1000; }
+        else if(hd.kind==='half'){ fx.newKind = '半日'; fx.hours = 4; fx.days = 0.5; }
+        else if(hd.kind==='notYukyu'){ fx.as = hd.as; }
         else if(hd.kind!=='delete') return ng('修正の内容を選んでください');
         setPatch(id, { fix:fx, fixReply:null });
         return ok(id);
@@ -133,7 +146,8 @@
       case 'approveHistFix': {
         if(!r || !r.fix) return ng('この記録には修正のお願いがありません');
         var x = r.fix, hf = { fix:null, fixReply:{ result:'受付', text:histText(r, x), by:by, at:ts() } };
-        if(x.kind==='delete') hf.status = '取消';
+        if(x.kind==='delete' || x.kind==='notYukyu') hf.status = '取消';
+        if(x.kind==='half'){ hf.kind = '半日'; hf.hours = x.hours; hf.days = 0.5; }
         if(x.kind==='date') hf.date = x.date;
         if(x.kind==='kind'){ hf.kind = x.newKind; hf.hours = x.hours; hf.days = x.days; }
         setPatch(id, hf);
