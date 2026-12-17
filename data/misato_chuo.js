@@ -2,8 +2,8 @@
    しおどめ保育園三郷中央（S13）のシフトデータ
    2026年11月度・12月度（11/16〜1/15）
    コドモンのシフト管理から自動で作成（シフト自動更新ツール shift_sync）
-   元データ：misato_chuo_2026-11_20261216_1932.xlsx、misato_chuo_2026-12_20261216_1932.xlsx
-   作成：2026-12-16 19:33
+   元データ：misato_chuo_2026-11_20261217_0932.xlsx、misato_chuo_2026-12_20261217_0932.xlsx
+   作成：2026-12-17 09:32
    ※手で直しても、次の自動更新でコドモンの内容に戻ります。直すときはコドモンで直してください
    ============================================================= */
 window.SHIFT_OVERRIDE = {
@@ -13,7 +13,7 @@ window.SHIFT_OVERRIDE = {
   "start": "11/16",
   "end": "1/15"
  },
- "today": "2026-12-16",
+ "today": "2026-12-17",
  "dates": [
   {
    "col": 2,
@@ -2079,8 +2079,8 @@ window.SHIFT_OVERRIDE = {
      "iso": "2026-12-16",
      "state": "leave",
      "cat": "有給",
-     "code": "夏休",
-     "time": "8:30-17:30"
+     "code": "午後有休",
+     "time": "13:30-17:30"
     },
     {
      "iso": "2026-12-17",
@@ -2976,10 +2976,10 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "A",
+     "time": "12:00-18:00"
     },
     {
      "iso": "2026-12-22",
@@ -2990,24 +2990,24 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-23",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "7:30-13:30"
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "7:30-13:30"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "早番",
+     "code": "早3",
+     "time": "7:30-13:30"
     },
     {
      "iso": "2026-12-26",
@@ -4272,17 +4272,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "給食",
+     "time": "8:30-13:30"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "給食",
+     "time": "8:30-13:30"
     },
     {
      "iso": "2026-12-23",
@@ -4293,17 +4293,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-24",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "給食",
+     "time": "8:30-13:30"
     },
     {
      "iso": "2026-12-25",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "給食1",
+     "time": "8:30-12:30"
     },
     {
      "iso": "2026-12-26",
@@ -5136,17 +5136,17 @@ window.SHIFT_OVERRIDE = {
     },
     {
      "iso": "2026-12-21",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "13:45-18:15"
     },
     {
      "iso": "2026-12-22",
-     "state": "off",
-     "cat": "公休",
-     "code": "",
-     "time": ""
+     "state": "work",
+     "cat": "中番",
+     "code": "C",
+     "time": "13:45-18:15"
     },
     {
      "iso": "2026-12-23",
