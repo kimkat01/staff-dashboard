@@ -32,6 +32,7 @@
     if(ch.kind==='cancel') return '取り消し';
     if(ch.kind==='type'){ var cn = function(c){ return c==='夏期'?'夏季休暇':c==='時間単位'?'時間休':'有給'; };
       return (ch.category && ch.category!==(r.category||'有給')) ? cn(r.category||'有給')+'・'+r.type+' → '+cn(ch.category)+'・'+ch.type : r.type + ' → ' + ch.type; }
+    if(ch.kind==='chikoku') return String(r.type).replace('遅刻 ','') + ' → ' + String(ch.type).replace('遅刻 ','');
     if(ch.kind==='zangyo') return String(r.type).replace('残業 ','') + ' → ' + String(ch.type).replace('残業 ','');
     if(ch.kind==='date') return md(r.date) + ' → ' + md(ch.date);
     return '';
@@ -93,7 +94,7 @@
           ch.days = hm ? Math.round(Number(hm[1])/8*1000)/1000 : (d.type==='午前半休' || d.type==='午後半休') ? 0.5 : 1;
           if(ch.category===(r.category||'有給') && ch.type===r.type) return ng('いまと同じ内容です');
         }
-        else if(d.kind==='zangyo'){ if(d.type===r.type) return ng('いまと同じ時間です'); ch.type = d.type; }
+        else if(d.kind==='zangyo' || d.kind==='chikoku'){ if(d.type===r.type) return ng('いまと同じ時間です'); ch.type = d.type; }
         else if(d.kind==='date'){ if(!d.date) return ng('変更したい日を選んでください'); ch.date = d.date; }
         else if(d.kind!=='cancel') return ng('お願いの内容を選んでください');
         setPatch(id, { change:ch, reply:null });
@@ -108,7 +109,7 @@
         var c = r.change, f = { change:null, reply:{ result:'受付', text:chgText(r, c), by:by, at:ts() } };
         if(c.kind==='cancel'){ f.status = '取消'; f.rejectedReason = '変更のお願いで取り消し' + (c.reason ? '（'+c.reason+'）' : ''); }
         if(c.kind==='type'){ f.type = c.type; f.days = c.days; if(c.category) f.category = c.category; }
-        if(c.kind==='zangyo'){ f.type = c.type; }
+        if(c.kind==='zangyo' || c.kind==='chikoku'){ f.type = c.type; }
         if(c.kind==='date'){ f.date = c.date; }
         setPatch(id, f);
         return ok(id);

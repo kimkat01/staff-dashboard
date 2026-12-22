@@ -1,7 +1,13 @@
 // ============================================================
-// UQ checker - Google Apps Script バックエンド v4.2（全園共通）
+// UQ checker - Google Apps Script バックエンド v4.3（全園共通）
 // スプレッドシート：「UQchecker」（cryk0289@gmail.com）
 // スプレッドシートID: 197yLc-CxuIAomrtAoTPXY1cROu8hWfsxjCbmi7YGIno
+//
+// 2026-12-22 v4.3（遅刻の申請を追加）
+//  ・申請ログに カテゴリ「遅刻」 で登録する。種別＝「遅刻 08:30〜09:10」（出勤予定の時刻〜出勤した時刻、5分単位）、
+//    消化数＝0、メモ＝遅刻の理由（必須）。事前もあとからも申請できる。パートを含む全職員が対象
+//  ・残業と同じ扱い：残日数を動かさない／休みの重なりチェック・休み予定カレンダーに入れない／種別の変更はできない
+//  ・requestChange に kind=chikoku を追加：遅刻の時刻を変える
 //
 // 2026-12-14 v4.2（変更のお願い・修正のお願いの種類を増やす）
 //  ・requestChange の kind=type を広げる：申請の種類（カテゴリ）も変えられる
@@ -148,7 +154,7 @@ const KIBIKI_RULES = {
 };
 const KIBIKI_TYPE = '全日（忌引）';
 function catName_(c) {
-  return c === '夏期' ? '夏季休暇' : c === '時間単位' ? '時間休' : c === '忌引' ? '忌引休暇' : c === '残業' ? '残業' : '有給';
+  return c === '夏期' ? '夏季休暇' : c === '時間単位' ? '時間休' : c === '忌引' ? '忌引休暇' : c === '残業' ? '残業' : c === '遅刻' ? '遅刻' : '有給';
 }
 function kibikiTag_(rel, death) { return '【忌引】' + KIBIKI_RULES[rel].label + '・死亡日' + death; }
 function isPartType_(t) { return String(t || '').indexOf('パート') >= 0; }
@@ -160,6 +166,16 @@ function zangyoHours_(type) {
   if (a % 15 || b % 15 || b <= a || b > 24 * 60) return 0;
   return (b - a) / 60;
 }
+// v4.3：遅刻の種別「遅刻 08:30〜09:10」から分数を出す。形が正しくなければ 0
+function chikokuMin_(type) {
+  const m = String(type || '').match(/^遅刻\s*(\d{1,2}):(\d{2})\s*[〜~～-]\s*(\d{1,2}):(\d{2})$/);
+  if (!m) return 0;
+  const a = (+m[1]) * 60 + (+m[2]), b = (+m[3]) * 60 + (+m[4]);
+  if (+m[2] > 59 || +m[4] > 59 || a % 5 || b % 5 || b <= a || b > 24 * 60) return 0;
+  return b - a;
+}
+// v4.3：休みではない申請（残業・遅刻）か。残日数・重なり・カレンダーの対象外にする
+function isNotLeave_(c) { return String(c) === '残業' || String(c) === '遅刻'; }
 function ymd_(s) {
   const m = String(s || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
@@ -561,7 +577,7 @@ function updateRequestDate(reqId, garden, editor, date) {
       const before = formatDate(rows[i][4]);
       if (before === newDate) return { ok: true, changed: 0 };
       // v3.7：変更先の日に、合わせて1日を超える休みがあれば変更しない
-      if ((rows[i][9] === '申請中' || rows[i][9] === '承認済') && String(rows[i][7]) !== '残業') {
+      if ((rows[i][9] === '申請中' || rows[i][9] === '承認済') && !isNotLeave_(rows[i][7])) {
         const hit = findDayConflict_(rows, rows[i][1], newDate, rows[i][5], rows[i][6], i, false);
         if (hit) return { ok: false, conflict: true, error: dayConflictMessage_(hit) };
       }
@@ -613,7 +629,7 @@ function updateRequestType(reqId, garden, editor, category, type, days) {
         return { ok: false, error: '受付済・申請中の申請だけ種別を変更できます（現在：' + status + '）' };
       }
       const oldCat  = String(rows[i][7] || '有給');
-      if (oldCat === '残業') return { ok: false, error: '残業の申請は種別を変更できません（「相談」で戻して、出し直してもらってください）' };
+      if (isNotLeave_(oldCat)) return { ok: false, error: oldCat + 'の申請は種別を変更できません（「相談」で戻して、出し直してもらってください）' };
       const oldType = String(rows[i][5] || '');
       const oldDays = Number(rows[i][6]) || 0;
       if (oldCat === cat && oldType === newType && Math.abs(oldDays - newDays) < 0.0005) {
@@ -662,7 +678,7 @@ function findDayConflict_(rows, staffId, date, type, days, skipIndex, onlyApprov
     const r = rows[j];
     if (r[0] === '') continue;
     if (String(r[1]) !== String(staffId)) continue;
-    if (String(r[7]) === '残業') continue;   // v4.0：残業は休みではないので重なりに数えない
+    if (isNotLeave_(r[7])) continue;   // v4.0：残業、v4.3：遅刻は休みではないので重なりに数えない
     if (formatDate(r[4]) !== String(date)) continue;
     const st = String(r[9] || '');
     if (onlyApproved ? st !== '承認済' : (st !== '申請中' && st !== '承認済')) continue;
@@ -741,6 +757,12 @@ function addRequest(data) {
       if (!String(data.memo || '').trim()) return { conflict: true, error: '残業の理由を入力してください' };
       data.days = 0;
     }
+    if (category === '遅刻') {                                              // v4.3：遅刻も時刻と理由を確認、消化数は0
+      data.type = String(data.type || '').replace(/[~～-]/, '〜');
+      if (!chikokuMin_(data.type)) return { conflict: true, error: '遅刻の時刻が正しくありません（5分単位で、出勤した時刻は出勤予定より後にしてください）' };
+      if (!String(data.memo || '').trim()) return { conflict: true, error: '遅刻の理由を入力してください' };
+      data.days = 0;
+    }
 
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
@@ -757,7 +779,7 @@ function addRequest(data) {
     }
 
     // v3.7：同じ日に、合わせて1日を超える休みは登録しない（有給と夏期の重複など）
-    const hit = category === '残業' ? null : findDayConflict_(rows, data.staffId, String(data.date), data.type, data.days, '', false);
+    const hit = isNotLeave_(category) ? null : findDayConflict_(rows, data.staffId, String(data.date), data.type, data.days, '', false);
     if (hit) return { conflict: true, error: dayConflictMessage_(hit) };
 
     // v3.8：忌引は種別・日数をサーバー側で決め直し、就業規則の上限などを確認する
@@ -802,7 +824,7 @@ function updateRequestStatus(reqId, status, approver, reason) {
       if (rows[i][0] === reqId) {
         const prevStatus = rows[i][9];
         // v3.7：受付するとき、同じ日にすでに受付済の休みがあって合わせて1日を超えるなら受付しない
-        if (status === '承認済' && prevStatus !== '承認済' && String(rows[i][7]) !== '残業') {
+        if (status === '承認済' && prevStatus !== '承認済' && !isNotLeave_(rows[i][7])) {
           const hit = findDayConflict_(rows, rows[i][1], formatDate(rows[i][4]), rows[i][5], rows[i][6], i, true);
           if (hit) return { conflict: true, error: dayConflictMessage_(hit) };
         }
@@ -825,7 +847,7 @@ function updateRequestStatus(reqId, status, approver, reason) {
 
 function updateStaffUsed(staffId, days, category) {
   if (category === '忌引') return;   // v3.8：忌引は特別休暇。職員マスタの取得済み日数は動かさない
-  if (category === '残業') return;   // v4.0：残業は休みではない
+  if (isNotLeave_(category)) return;   // v4.0：残業、v4.3：遅刻は休みではない
   const sheet = SS.getSheetByName(SHEET_STAFF);
   const rows = sheet.getDataRange().getValues();
   const add = (v) => parseFloat(((Number(v)||0) + days).toFixed(3));
@@ -853,12 +875,14 @@ function sendMailToEncho(req) {
   try {
     const staff = getStaffById(req.staffId);
     if (!staff || !isMail(staff.enchoEmail)) return;
-    const cat = req.category==='夏期'?'夏季休暇':req.category==='時間単位'?'時間単位有給':req.category==='忌引'?'忌引休暇（特別休暇）':req.category==='残業'?'残業':'年次有給休暇';
+    const cat = req.category==='夏期'?'夏季休暇':req.category==='時間単位'?'時間単位有給':req.category==='忌引'?'忌引休暇（特別休暇）':isNotLeave_(req.category)?req.category:'年次有給休暇';
     GmailApp.sendEmail(staff.enchoEmail,
-      `【UQ checker】${req.category==='忌引'?'忌引休暇':req.category==='残業'?'残業':'有給'}申請 - ${req.name} (${req.date})`,
+      `【UQ checker】${req.category==='忌引'?'忌引休暇':isNotLeave_(req.category)?req.category:'有給'}申請 - ${req.name} (${req.date})`,
       `${staff.garden} 園長 様\n\n${req.name}さんから${cat}の申請が届きました。\n\n` +
       (req.category==='残業'
         ? `■ 残業する日：${req.date}\n■ 時間：${req.type}（${zangyoHours_(req.type)}時間）\n■ 理由：${req.memo||''}\n■ 申請日時：${req.createdAt}\n\n`
+        : req.category==='遅刻'
+        ? `■ 遅刻の日：${req.date}\n■ 時刻：${req.type}（${chikokuMin_(req.type)}分）\n■ 理由：${req.memo||''}\n■ 申請日時：${req.createdAt}\n\n`
         : `■ 取得希望日：${req.date}\n■ 種別：${req.type}（${req.days}日/時間）\n` +
       `■ メモ：${req.memo||'なし'}\n■ 申請日時：${req.createdAt}\n\n`) +
       `園長画面から受付をお願いします（別の日をお願いしたい場合は「相談」を使ってください）。\n\n──\nUQ checker`);
@@ -869,7 +893,7 @@ function sendMailToStaff(req, result) {
   try {
     const staff = getStaffById(req.staffId);
     if (!staff || !isMail(staff.email)) return;
-    const kind = req.category === '忌引' ? '忌引休暇' : req.category === '残業' ? '残業' : '有給';
+    const kind = req.category === '忌引' ? '忌引休暇' : isNotLeave_(req.category) ? req.category : '有給';
     GmailApp.sendEmail(staff.email,
       result==='相談' ? `【UQ checker】園長から相談があります - ${req.date}` : `【UQ checker】申請受付のお知らせ - ${req.date}`,
       (result==='相談'
@@ -904,7 +928,7 @@ function getGardenCalendar_(garden, from, to) {
     if (r[0] === '' || String(r[3]) !== garden) continue;
     const st = String(r[9] || '');
     if (st !== '申請中' && st !== '承認済') continue;
-    if (String(r[7]) === '残業') continue;   // v4.0：残業は休みではない
+    if (isNotLeave_(r[7])) continue;   // v4.0：残業、v4.3：遅刻は休みではない
     const d = norm(r[4]);
     if (!d || (from && d < from) || (to && d > to)) continue;
     const t = String(r[5] || '');
@@ -1105,6 +1129,7 @@ function changeText_(r, ch) {
                      : catName_(oc) + '・' + String(r[5] || '') + ' → ' + catName_(nc) + '・' + ch.type;
   }
   if (ch.kind === 'zangyo') return String(r[5] || '').replace('残業 ', '') + ' → ' + String(ch.type).replace('残業 ', '');
+  if (ch.kind === 'chikoku') return String(r[5] || '').replace('遅刻 ', '') + ' → ' + String(ch.type).replace('遅刻 ', '');
   if (ch.kind === 'date') return mdOf_(formatDate(r[4])) + ' → ' + mdOf_(ch.date);
   return '';
 }
@@ -1172,8 +1197,15 @@ function requestChange_(reqId, staffId, garden, data) {
       if (!(zangyoHours_(t) > 0)) return { ok: false, error: '残業の時刻が正しくありません（15分単位で、終わりは始まりより後にしてください）' };
       if (t === String(r[5])) return { ok: false, error: 'いまと同じ時間です' };
       ch.type = t;
+    } else if (kind === 'chikoku') {
+      // v4.3：遅刻の時刻を変える
+      if (cat !== '遅刻') return { ok: false, error: '遅刻の申請ではありません' };
+      const t = String(data.type || '').replace(/[~～]/g, '〜').trim();
+      if (!(chikokuMin_(t) > 0)) return { ok: false, error: '遅刻の時刻が正しくありません（5分単位で、出勤した時刻は出勤予定より後にしてください）' };
+      if (t === String(r[5])) return { ok: false, error: 'いまと同じ時刻です' };
+      ch.type = t;
     } else if (kind === 'date') {
-      if (cat === '残業') return { ok: false, error: '残業の申請は、取消のお願いだけ出せます' };
+      if (isNotLeave_(cat)) return { ok: false, error: cat + 'の申請は、日付を変えられません（取り消して出し直してください）' };
       const d = ymd_(data.date);
       if (!d) return { ok: false, error: '変更したい日を選んでください' };
       const nd = Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM-dd');
@@ -1229,7 +1261,7 @@ function approveChange_(reqId, garden, approver) {
       updateStaffUsed(r[1], -days, cat);              // 元の種類の取得済みを戻す
       updateStaffUsed(r[1], Number(ch.days), nc);     // 新しい種類で足す
       sheet.getRange(i + 1, 6, 1, 3).setValues([[ch.type, Number(ch.days), nc]]);
-    } else if (ch.kind === 'zangyo') {
+    } else if (ch.kind === 'zangyo' || ch.kind === 'chikoku') {
       sheet.getRange(i + 1, 6).setValue(ch.type);
     } else if (ch.kind === 'date') {
       const hit = findDayConflict_(rows, r[1], ch.date, r[5], r[6], i, false);
@@ -1419,7 +1451,7 @@ function histDayTaken_(rows, staffId, date, skipI) {
     const rr = rq.getDataRange().getValues();
     for (let i = 1; i < rr.length; i++) {
       if (rr[i][0] === '' || String(rr[i][1]) !== String(staffId) || formatDate(rr[i][4]) !== date) continue;
-      if ((rr[i][9] === '申請中' || rr[i][9] === '承認済') && String(rr[i][7]) !== '残業') return date + ' は有休チェッカーで申請済みです';
+      if ((rr[i][9] === '申請中' || rr[i][9] === '承認済') && !isNotLeave_(rr[i][7])) return date + ' は有休チェッカーで申請済みです';
     }
   }
   return '';
@@ -1564,7 +1596,7 @@ function sendHistFixMailToEncho_(row, text, reason) {
 
 // v4.2：「種類を変える」お願いの行き先を決める（日数はここで計算する）
 //  有給（全日・午前半休・午後半休）／時間休（N時間）／夏季休暇（全日）の間で変えられる
-//  忌引・残業は対象外。夏季は有給とだけ行き来できる。パートは時間休にできない
+//  忌引・残業・遅刻は対象外。夏季は有給とだけ行き来できる。パートは時間休にできない
 function chgTypeTarget_(r, cat, data) {
   const nc = String(data.category || cat);
   const t = String(data.type || '').trim();
