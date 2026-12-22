@@ -722,6 +722,9 @@ function gardenKeyOf(name){
   hb.href = base + (_urlGarden ? ('?garden=' + encodeURIComponent(_urlGarden)) : '');
 })();
 const MY_GARDEN = _urlGarden;
+// 「自己申告」で遅刻を入力する園では、有休チェッカーに遅刻を出さない（2026-12-22）。※「ふれあいしおどめ保育園八潮」は別の園なので対象外
+const NO_CHIKOKU = ['ふれあいしおどめ保育園'].indexOf(MY_GARDEN) >= 0;
+if(NO_CHIKOKU){ const t = document.getElementById('catTabChikoku'); if(t) t.remove(); }
 const CUR_FACILITY = FACILITIES[MY_GARDEN] || { key: gardenKeyOf(MY_GARDEN || 'none'), defaultStaff: [] };
 // この園の職員・申請だけに絞る
 function onlyMyGarden(list){ return (list||[]).filter(x => x && x.garden === MY_GARDEN); }

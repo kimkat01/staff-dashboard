@@ -286,15 +286,15 @@ html.law-y{ --blue:#43a047; --bl:#e8f5e9; --bld:#2e7d32; --blm:#66bb6a; }
       <div class="shime-warn" id="shimeWarn"></div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>氏名</th><th>雇用形態</th><th class="num">有給（日）</th><th class="num">時間休（時間）</th><th class="num">夏期（日）</th><th class="num">忌引（日）</th><th class="num">期間計（日）</th><th>取得日</th><th class="num">有給残（現在）</th><th>5日義務</th><th class="num">残業（時間）</th><th class="num">遅刻</th></tr></thead>
+          <thead><tr><th>氏名</th><th>雇用形態</th><th class="num">有給（日）</th><th class="num">時間休（時間）</th><th class="num">夏期（日）</th><th class="num">忌引（日）</th><th class="num">期間計（日）</th><th>取得日</th><th class="num">有給残（現在）</th><th>5日義務</th><th class="num">残業（時間）</th><th class="num ck-only">遅刻</th></tr></thead>
           <tbody id="shimeBody"></tbody>
         </table>
       </div>
       <div class="shime-note">※ 受付済みの申請だけを集計しています（申請中は集計に入れず、Excelの明細に「申請中」として載せます。「相談」になった申請は載せません）。<br>
       ※ Excelには「職員別集計」と「取得明細」の2枚のシートが入ります。時間休は「1日の所定時間」で日数に直して期間計に含めます（8時間勤務なら1時間＝0.125日）。<br>
       ※ 忌引（就業規則の特別休暇・有給）は期間計に含めますが、有給残・5日義務には数えません。<br>
-      ※ 残業は休みとは別に、受付済の時間を「残業（時間）」に出します。Excelには「残業明細」のシートも入ります。<br>
-      ※ 遅刻も休みとは別に、受付済の回数と合計の分数を「遅刻」に出します。Excelには「遅刻明細」のシートも入ります。</div>
+      ※ 残業は休みとは別に、受付済の時間を「残業（時間）」に出します。Excelには「残業明細」のシートも入ります。<span class="ck-only"><br>
+      ※ 遅刻も休みとは別に、受付済の回数と合計の分数を「遅刻」に出します。Excelには「遅刻明細」のシートも入ります。</span></div>
     </div>
     <!-- 職員残日数 -->
     <!-- 取得の記録（2026-12-09 v3.9）：入職からの取得の記録／職員が入力した過去の取得の確認 -->
@@ -437,6 +437,9 @@ try{ var _lg=(typeof gardenFromUrl==='function')?gardenFromUrl():null;
 const _gardenRaw = (new URLSearchParams(location.search).get('garden') || '').trim();
 const _gardenM = (typeof findGarden === 'function') ? findGarden(_gardenRaw) : null;
 const MY_GARDEN = _gardenM ? _gardenM.name : _gardenRaw;
+// 「自己申告」で遅刻を入力する園では、有休チェッカーに遅刻を出さない（2026-12-22）。※「ふれあいしおどめ保育園八潮」は別の園なので対象外
+const NO_CHIKOKU = ['ふれあいしおどめ保育園'].indexOf(MY_GARDEN) >= 0;
+if(NO_CHIKOKU) document.querySelectorAll('.ck-only').forEach(x=>x.remove());
 // ブラウザ保存用の園キー。既存の2園は従来のキーを維持し、それ以外は園名から自動で作る。
 function gardenKeyOf(name){
   const m = (typeof findGarden === 'function') ? findGarden(name) : null;
@@ -1481,7 +1484,7 @@ function renderShime(){
     <td class="num">${DB.getRemain(x.s)}日</td>
     <td><span class="sbadge ${DB.getObligDone(x.s)?'s-ok':'s-pend'}">${DB.getObligDone(x.s)?'✓ 達成':'未達成'}</span></td>
     <td class="num">${z(x.zgH)}</td>
-    <td class="num" style="white-space:nowrap">${x.ckN?`${x.ckN}回（${x.ckM}分）`:z(0)}</td>
+    ${NO_CHIKOKU?'':`<td class="num" style="white-space:nowrap">${x.ckN?`${x.ckN}回（${x.ckM}分）`:z(0)}</td>`}
   </tr>`).join('');
 }
 function loadExcelJS(){
@@ -1530,20 +1533,20 @@ function buildShimeWorkbook(XL, c, gardenName, hojin){
   // シート1：職員別集計
   const ws1 = wb.addWorksheet('職員別集計');
   setup(ws1, `有給休暇 月次締め一覧（${c.y}年${c.m}月分）`,
-    ['氏名','雇用形態','有給\n（日）','時間休\n（時間）','夏期\n（日）','忌引\n（日）','期間計\n（日）','取得日','有給残\n（出力時点）','5日義務','申請中\n（件）','残業\n（時間）','遅刻\n（回）','遅刻\n（分）'],
-    [18,10,9,10,9,9,9,40,15,10,9,10,9,9]);
+    ['氏名','雇用形態','有給\n（日）','時間休\n（時間）','夏期\n（日）','忌引\n（日）','期間計\n（日）','取得日','有給残\n（出力時点）','5日義務','申請中\n（件）','残業\n（時間）', ...(NO_CHIKOKU?[]:['遅刻\n（回）','遅刻\n（分）'])],
+    [18,10,9,10,9,9,9,40,15,10,9,10, ...(NO_CHIKOKU?[]:[9,9])]);
   const tot = {yu:0, hr:0, su:0, kb:0, total:0};
   c.rows.forEach(x=>{
     const isPart = x.s.type==='パート';
     const row = ws1.addRow([x.s.name, x.s.type, x.yu, isPart?'対象外':x.hrHours, x.su, x.kb, x.total,
-      x.dates.join('、'), DB.getRemain(x.s), DB.getObligDone(x.s)?'達成':'未達成', x.pending||'', x.zgH, x.ckN, x.ckM]);
+      x.dates.join('、'), DB.getRemain(x.s), DB.getObligDone(x.s)?'達成':'未達成', x.pending||'', x.zgH, ...(NO_CHIKOKU?[]:[x.ckN, x.ckM])]);
     styleBody(row, [3,4,5,6,7,9,11,12,13,14]);
     row.getCell(12).numFmt='0.##';
     [3,5,6,7,9].forEach(i=>row.getCell(i).numFmt='0.###');
     if(!isPart) row.getCell(4).numFmt='0.##';
     tot.yu+=x.yu; tot.hr+=isPart?0:x.hrHours; tot.su+=x.su; tot.kb+=x.kb; tot.total+=x.total; tot.zg=(tot.zg||0)+x.zgH; tot.ckN=(tot.ckN||0)+x.ckN; tot.ckM=(tot.ckM||0)+x.ckM;
   });
-  const tr = ws1.addRow(['合計','', _r3(tot.yu), _r3(tot.hr), _r3(tot.su), _r3(tot.kb), _r3(tot.total), '', '', '', '', _r3(tot.zg||0), tot.ckN||0, tot.ckM||0]);
+  const tr = ws1.addRow(['合計','', _r3(tot.yu), _r3(tot.hr), _r3(tot.su), _r3(tot.kb), _r3(tot.total), '', '', '', '', _r3(tot.zg||0), ...(NO_CHIKOKU?[]:[tot.ckN||0, tot.ckM||0])]);
   styleBody(tr, [3,4,5,6,7,9,11,12,13,14]);
   tr.eachCell({includeEmpty:true}, cell=>{ cell.font={name:FONT,size:12,bold:true}; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}}; });
   [3,4,5,6,7].forEach(i=>tr.getCell(i).numFmt='0.###'); tr.getCell(12).numFmt='0.##';
@@ -1593,6 +1596,7 @@ function buildShimeWorkbook(XL, c, gardenName, hojin){
   });
   const zn = ws3.addRow(['※ 受付済の残業の合計は「職員別集計」の「残業（時間）」。申請中は色付きで載せている（合計には入らない）。']);
   zn.font = {name:FONT, size:12};
+  if(NO_CHIKOKU) return wb;
   // シート4：遅刻明細（2026-12-22）
   const ws4 = wb.addWorksheet('遅刻明細');
   setup(ws4, `遅刻 明細（${c.y}年${c.m}月分）`,
